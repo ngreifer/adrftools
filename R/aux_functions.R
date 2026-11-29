@@ -1335,15 +1335,15 @@ process_response <- function(model) {
 
   w <- model[["weights"]] %or% rep.int(1, n)
   res <- model[["residuals"]]
-  X <- try(stats::model.matrix(model), silent = TRUE)
+  mm <- try(stats::model.matrix(model), silent = TRUE)
 
-  if (null_or_error(X) || length(w) != n || length(res) != n || fnrow(X) != n ||
+  if (null_or_error(mm) || length(w) != n || length(res) != n || fnrow(mm) != n ||
       length(f) != n) {
     return(NULL)
   }
 
   aliased <- is.na(stats::coef(model))
-  X <- X[, !aliased, drop = FALSE]
+  X <- mm[, !aliased, drop = FALSE]
 
   pos <- which(w > 0)
 
@@ -1369,7 +1369,7 @@ process_response <- function(model) {
 
   # Rows of the orthonormal factor of the weighted model matrix, so that
   # H_gg = Q_g Q_g'
-  Q <- qr.qy(q, diag(1, length(pos), q[["rank"]]))
+  Q <- .qr_q1(q, mm, w, pos)
 
   # With the singular value decomposition Q_g = U D V', I - H_gg = I - U D^2 U',
   # so (I - H_gg)^(-1/2) u_g = u_g + U ((1 - d^2)^(-1/2) - 1) U'u_g; a direction
@@ -1466,6 +1466,40 @@ process_response <- function(model) {
   n
 }
 
+# The first r columns of the orthogonal factor Q of `q`, the QR decomposition
+# stored in an lm() or glm() fit, for the units in `pos` (those with positive
+# weights); the sums of squares of its rows are the leverages. They are
+# computed as X R^-1, where X holds the columns of the model matrix `mm` kept
+# in the decomposition, with each row scaled by the square root of the unit's
+# weight in `w`, which is several times faster than applying the reflections
+# of Q to the columns of an identity matrix. This needs the weights of the
+# decomposition, which some fits do not store as `weights` (e.g., MASS::rlm(),
+# whose decomposition includes the robustness weights), so X'X and R'R applied
+# to a vector are compared, and Q is formed instead when they differ or `mm`
+# is not the model matrix.
+.qr_q1 <- function(q, mm, w, pos) {
+  r <- q[["rank"]]
+
+  if (r > 0L && is.matrix(mm) && fnrow(mm) == length(w) &&
+      fncol(mm) == fncol(q[["qr"]])) {
+    keep <- q[["pivot"]][seq_len(r)]
+    R <- qr.R(q)[seq_len(r), seq_len(r), drop = FALSE]
+    X <- mm[pos, keep, drop = FALSE] * sqrt(w[pos])
+
+    v <- 1 / seq_len(r)
+
+    same_gram <- all.equal(crossprod(X, X %*% v), crossprod(R, R %*% v),
+                           tolerance = 1e-8, check.attributes = FALSE) |>
+      isTRUE()
+
+    if (same_gram) {
+      return(X %*% backsolve(R, diag(r)))
+    }
+  }
+
+  qr.qy(q, diag(1, length(pos), r))
+}
+
 # Leverages (hat values) of the units, one per row of estfun(), or NULL when
 # they cannot be found. For lm() and glm() fits (and models inheriting from
 # them), they are computed from the QR decomposition stored in the fit, which
@@ -1476,9 +1510,6 @@ process_response <- function(model) {
   q <- model[["qr"]]
 
   if (inherits(model, "lm") && inherits(q, "qr")) {
-    r <- q[["rank"]]
-    h0 <- rowSums(qr.qy(q, diag(1, nrow(q[["qr"]]), r))^2)
-
     w <- model[["weights"]]
 
     if (is_null(w)) {
@@ -1487,9 +1518,11 @@ process_response <- function(model) {
 
     pos <- which(w > 0)
 
-    if (length(w) == n && length(pos) == length(h0)) {
+    if (length(w) == n && length(pos) == nrow(q[["qr"]])) {
+      mm <- try(stats::model.matrix(model), silent = TRUE)
+
       h <- numeric(n)
-      h[pos] <- h0
+      h[pos] <- rowSums(.qr_q1(q, mm, w, pos)^2)
       return(h)
     }
   }

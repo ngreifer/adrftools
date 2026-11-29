@@ -1,6 +1,6 @@
 # Feature and improvement ideas (updated 2026-11-24)
 
-First collected on 2026-11-12 while auditing the package and writing the test suite, and checked against the development version on 2026-11-24. Ordered roughly by how much I think each would help users, within each section. Ideas added on 2026-11-24 are marked *(new)*. Multivariate treatments are in progress (`_dev/adrf_mv.R`), and decisions already on the task list (the default `integrate`, the default `hypothesis` for reference curves, the open questions about `shift_curve()`) are in `_dev/TASKS.md`; neither is repeated here. Ideas that have been implemented are listed at the end.
+First collected on 2026-11-12 while auditing the package and writing the test suite, and checked against the development version on 2026-11-24. Ordered roughly by how much I think each would help users, within each section. Ideas added on 2026-11-24 are marked *(new)*. Multivariate treatments are planned in `_dev/plan-multivariate-treatments.md`, and decisions already on the task list (the default `integrate`, the default `hypothesis` for reference curves, the open questions about `shift_curve()`) are in `_dev/TASKS.md`; neither is repeated here. Ideas that have been implemented are listed at the end.
 
 ## Inference
 

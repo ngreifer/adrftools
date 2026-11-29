@@ -787,13 +787,16 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
     # when the model has no offset
     off_grid <- .grid_offset(x, data_grid, model_data)
 
-    mf <- stats::model.frame(tt, data = data_grid, xlev = .model_xlev(x))
+    # Missing values are kept and searched for rather than dropped with
+    # na.omit(), which copies every column of the frame even when no row is
+    # dropped; a missing value means a variable could not be computed for some
+    # unit at some treatment value
+    mf <- stats::model.frame(tt, data = data_grid, xlev = .model_xlev(x),
+                             na.action = stats::na.pass)
 
     rm(data_grid)
 
-    # nrow() rather than fnrow(), which counts the rows of the first column,
-    # a matrix for terms like poly()
-    if (nrow(mf) != ni * n) {
+    if (anyNA(mf)) {
       if (is_null(shift_fun)) {
         arg::err("the variables in the model could not be computed for every unit at every treatment value")
       }

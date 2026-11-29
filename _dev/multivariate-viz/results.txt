@@ -1,0 +1,22 @@
+Bivariate ADRF prototype: Math on logBLL x PIR, nhanes3lead
+Grid: 25 x 25 = 625 points; N = 2521; 31 coefficients
+Hand computation of the grid (model matrices): 0.6 s
+Simultaneous critical value for the surface: 3.235 (pointwise 1.960)
+Rank of the surface covariance (eigenvalues > 1e-8 of max): 12
+All seven tests: 1.17 s
+
+Omnibus tests (uniform trapezoidal weights unless stated):
+ hypothesis                                                      p.value
+ Flat: no effect of either treatment                             0.00606
+ No effect of logBLL at any PIR (surface depends on PIR only)    0.08358
+ No effect of PIR at any logBLL (surface depends on logBLL only) 0.00177
+ Additive: no interaction (nonparametric)                        0.06745
+ Additive: no interaction, weighted by the joint density         0.19765
+ Bilinear: surface = a + b logBLL + c PIR + d logBLL PIR         0.05899
+ Marginal curve of logBLL (uniform over PIR) is flat             0.12902
+
+Cost of adrf() with one treatment at 2D-sized grids (unconditional variance):
+ grid_points adrf_sec summary_sec plot_sec object_mb
+          51     0.31        0.02     0.20      0.14
+         441     0.93        0.23     0.38      1.61
+         961     2.20        1.76     1.64      7.18

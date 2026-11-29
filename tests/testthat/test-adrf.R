@@ -954,27 +954,64 @@ test_that("character predictors with levels absent from subset use the fast path
 })
 
 test_that("leverages for the HC2 adjustment match hatvalues() on every row", {
+  skip_if_not_installed("patrick")
+
   d <- nhanes3lead
-  fits <- list(
-    lm = lm(Math ~ poly(logBLL, 3) * Male + PIR, data = d),
-    aliased = lm(Math ~ logBLL + PIR + I(2 * PIR), data = d),
-    glm = glm(I(Block >= 14) ~ poly(logBLL, 3) * Male + PIR, data = d, family = binomial),
-    zero_wts = lm(Math ~ logBLL + PIR, data = d,
-                  weights = rep(c(0, 1, 2), length.out = nrow(d)))
+
+  # The leverages and the rows of Q used by CR2 are computed from the model
+  # matrix and R when the weights stored in the fit are those of its QR
+  # decomposition, and from Q itself otherwise (rlm(), whose decomposition
+  # includes the robustness weights)
+  patrick::with_parameters_test_that(
+    "{model}",
+    {
+      if (model == "rlm") {
+        skip_if_not_installed("MASS")
+      }
+
+      fit <- switch(model,
+                    lm = lm(Math ~ poly(logBLL, 3) * Male + PIR, data = d),
+                    aliased = lm(Math ~ logBLL + PIR + I(2 * PIR), data = d),
+                    glm = glm(I(Block >= 14) ~ poly(logBLL, 3) * Male + PIR, data = d,
+                              family = binomial),
+                    zero_wts = lm(Math ~ logBLL + PIR, data = d,
+                                  weights = rep(c(0, 1, 2), length.out = nrow(d))),
+                    glm_wts = glm(I(Block >= 14) ~ logBLL * Male + Race, data = d,
+                                  family = quasibinomial, weights = MEC_wt / mean(MEC_wt)),
+                    rlm = MASS::rlm(Math ~ logBLL + PIR + Race, data = d))
+
+      n <- nrow(sandwich::estfun(fit))
+      h <- adrftools:::.hat_values(fit, n)
+
+      expect_length(h, n)
+
+      # Units with zero weight are not in hatvalues() and get a leverage of 0
+      w <- if (is.null(fit$weights)) rep(1, n) else fit$weights
+      pos <- which(w > 0)
+      expect_equal(h[pos], unname(hatvalues(fit)), tolerance = 1e-10)
+      expect_true(all(h[-pos] == 0))
+
+      q1 <- adrftools:::.qr_q1(fit$qr, model.matrix(fit), w, pos)
+      expect_equal(unname(q1), qr.qy(fit$qr, diag(1, length(pos), fit$qr$rank)),
+                   tolerance = 1e-10)
+    },
+    model = c("lm", "aliased", "glm", "zero_wts", "glm_wts", "rlm")
   )
+})
 
-  for (nm in names(fits)) {
-    fit <- fits[[nm]]
-    n <- nrow(sandwich::estfun(fit))
-    h <- adrftools:::.hat_values(fit, n)
+test_that(".qr_q1() forms Q when the weights are not those of the decomposition", {
+  fit <- lm(Math ~ logBLL + PIR + Race, data = nhanes3lead, weights = MEC_wt)
+  q <- fit$qr
+  pos <- seq_len(nrow(nhanes3lead))
+  ref <- qr.qy(q, diag(1, length(pos), q$rank))
 
-    expect_length(h, n)
+  expect_equal(unname(adrftools:::.qr_q1(q, model.matrix(fit), fit$weights, pos)), ref,
+               tolerance = 1e-10)
 
-    # Units with zero weight are not in hatvalues() and get a leverage of 0
-    pos <- if (is.null(fit$weights)) seq_len(n) else which(fit$weights > 0)
-    expect_equal(h[pos], unname(hatvalues(fit)), tolerance = 1e-10, label = nm)
-    expect_true(all(h[-pos] == 0), label = nm)
-  }
+  # Wrong weights and a matrix that is not the model matrix fall back to Q
+  expect_equal(adrftools:::.qr_q1(q, model.matrix(fit), 2 * fit$weights, pos), ref,
+               tolerance = 1e-10)
+  expect_equal(adrftools:::.qr_q1(q, NULL, fit$weights, pos), ref, tolerance = 1e-10)
 })
 
 test_that("the unconditional variance uses the HC2 adjustment only without clustering", {
