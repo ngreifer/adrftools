@@ -1,0 +1,110 @@
+OMP: Warning #179: Function Can't set size of /tmp file failed:
+[progress] general/Bayes speedups: profiles  (20261129-121400-general-bayes-speedups-prof, 10 models)
+[progress] dir: /Users/NoahGreifer/Dropbox/Research/R/adrftools/.progress-runs/20261129-121400-general-bayes-speedups-prof
+[progress] widget: http://127.0.0.1:8801/widget.html
+
+===== betareg (general path, 51 values, 17 coefs): 5.33 s with unconditional, 0.09 s with vcov = "none"
+                        self.time self.pct
+"pmatch"                    0.630    18.00
+"t.default"                 0.485    13.86
+"splines::ns"               0.365    10.43
+"anyDuplicated.default"     0.300     8.57
+"splineDesign"              0.260     7.43
+"copy"                      0.225     6.43
+"cbind"                     0.190     5.43
+"matrix"                    0.150     4.29
+"[.data.frame"              0.125     3.57
+"predict.betareg"           0.090     2.57
+"outer"                     0.090     2.57
+"factor"                    0.065     1.86
+
+===== feols (general path, 51 values, 11 coefs): 1.70 s with unconditional, 0.05 s with vcov = "none"
+                 self.time self.pct
+"as.vector"          0.210    17.07
+"t.default"          0.180    14.63
+"double"             0.130    10.57
+".External2"         0.115     9.35
+"cbind"              0.115     9.35
+"splineDesign"       0.105     8.54
+"splines::ns"        0.070     5.69
+"outer"              0.060     4.88
+".Fortran"           0.055     4.47
+"predict.fixest"     0.050     4.07
+"factor"             0.040     3.25
+"c"                  0.020     1.63
+
+===== stan_glm (bayes path, 11 values, 0 coefs): 0.53 s with posterior, 0.78 s with vcov = "none"
+                        self.time self.pct
+"aperm.default"             0.840    78.87
+"%*%"                       0.125    11.74
+"t.default"                 0.055     5.16
+"array"                     0.015     1.41
+"FUN"                       0.010     0.94
+".External2"                0.005     0.47
+"<Anonymous>"               0.005     0.47
+"anyDuplicated.default"     0.005     0.47
+"as.integer"                0.005     0.47
+NA                             NA       NA
+NA.1                           NA       NA
+NA.2                           NA       NA
+
+===== stan_glm_logit (bayes path, 11 values, 0 coefs): 0.74 s with posterior, 0.74 s with vcov = "none"
+                            self.time self.pct
+"%*%"                           0.115    20.72
+"t.default"                     0.105    18.92
+"array"                         0.090    16.22
+"aperm.default"                 0.070    12.61
+".Call"                         0.060    10.81
+"posterior_linpred.stanreg"     0.035     6.31
+"fmean.matrix"                  0.020     3.60
+"FUN"                           0.015     2.70
+"get_predict.stanreg"           0.010     1.80
+"sweep"                         0.010     1.80
+".External2"                    0.005     0.90
+"alloc"                         0.005     0.90
+
+===== brms (bayes path, 11 values, 16 coefs): 1.72 s with posterior, 1.69 s with vcov = "none"
+                      self.time self.pct
+"gregexpr"                0.455    31.27
+"gsub"                    0.195    13.40
+"t.default"               0.180    12.37
+"predictor.bprepl"        0.130     8.93
+"tcrossprod"              0.120     8.25
+"sub"                     0.040     2.75
+"grep"                    0.040     2.75
+"fmean.matrix"            0.035     2.41
+"get_predict.brmsfit"     0.025     1.72
+".External2"              0.025     1.72
+"matrix"                  0.025     1.72
+"unlist"                  0.020     1.37
+
+===== bartisan (bayes path, 11 values, 0 coefs): 17.11 s with posterior, 17.09 s with vcov = "none"
+                      self.time self.pct
+".bartisan_predict"      12.040    98.77
+"predict_eta"             0.045     0.37
+"t.default"               0.035     0.29
+"fmean.matrix"            0.025     0.21
+"colMeans"                0.020     0.16
+".External2"              0.005     0.04
+"apply"                   0.005     0.04
+"as.character.factor"     0.005     0.04
+"NextMethod"              0.005     0.04
+"unique.default"          0.005     0.04
+NA                           NA       NA
+NA.1                         NA       NA
+
+===== dbarts (bayes path, 11 values, NA coefs): 1.37 s with posterior, 1.48 s with vcov = "none"
+                        self.time self.pct
+".Call"                     1.830    87.77
+"t.default"                 0.155     7.43
+"fnth.matrix"               0.030     1.44
+"fmean.matrix"              0.025     1.20
+"matrix"                    0.020     0.96
+"is.na"                     0.010     0.48
+"na.omit.data.frame"        0.005     0.24
+"anyDuplicated.default"     0.005     0.24
+"logical"                   0.005     0.24
+NA                             NA       NA
+NA.1                           NA       NA
+NA.2                           NA       NA
+[progress] done: 10/10 done, 7 ok, 3 failed | elapsed 1m 56s | finished 12:15:56pm | 0.09/s

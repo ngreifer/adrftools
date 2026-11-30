@@ -109,16 +109,23 @@ test_that("brms models are supported", {
               "Set ADRFTOOLS_TEST_BRMS=true to compile a brms model")
 
   fit <- suppressMessages(suppressWarnings(
-    brms::brm(Math ~ logBLL + Male + PIR, data = nhanes3lead,
+    brms::brm(Math ~ splines::ns(logBLL, 3) + Male + PIR, data = nhanes3lead,
               chains = 1, iter = 500, refresh = 0, seed = 1, silent = 2)
   ))
 
-  a <- adrf(fit, treat = "logBLL", n = 3)
+  # The draws come from the model matrix, after a check at three values
+  at <- call_counter()
+  a <- run_mocked(function() {
+    adrf(fit, treat = "logBLL", n = 5, data = nhanes3lead)
+  }, .posterior_means_at = at$wrap)
+
+  expect_identical(at$count(), 3L)
 
   draws <- vapply(get_values(a), function(v) {
     rowMeans(brms::posterior_epred(fit, newdata = transform(nhanes3lead, logBLL = v)))
   }, numeric(250L))
 
+  expect_equal(unname(attr(a, ".draws")), unname(draws), tolerance = 1e-8)
   expect_equal(get_est(a), unname(colMeans(draws)), tolerance = 1e-8)
 })
 
@@ -171,4 +178,160 @@ test_that("curve contrasts and flat projections carry the posterior draws", {
 
   pc <- summary(point_contrast(a(logBLL = c(0, 2))), simultaneous = FALSE)
   expect_identical(nrow(pc), 2L)
+})
+
+# The posterior draws of GLMs come from the model matrix and the coefficient
+# draws when those match the model's own predictions at three treatment values
+# (R/fast_paths.R), and from the predictions at every value otherwise
+
+test_that("posterior draws of GLMs from the model matrix equal those from the predictions", {
+  skip_if_not_installed("patrick")
+
+  fits <- list(
+    identity = fit_stan(Math ~ splines::ns(logBLL, 3) * Male + PIR),
+    logit = fit_stan(I(Block >= 14) ~ splines::ns(logBLL, 3) + Male + PIR,
+                     family = binomial()),
+    log = fit_stan(Block ~ logBLL + Male + PIR, family = poisson())
+  )
+
+  patrick::with_parameters_test_that(
+    "{case}",
+    {
+      fit <- fits[[model]]
+
+      make <- function() {
+        curve(fit)
+      }
+
+      checks <- call_recorder()
+      at <- call_counter()
+      a <- run_mocked(make, .draws_match = checks$wrap,
+                      .posterior_means_at = at$wrap)
+
+      # Predictions at the smallest, middle, and largest values only, each of
+      # which matched
+      expect_identical(checks$values(), list(TRUE, TRUE, TRUE))
+      expect_identical(at$count(), 3L)
+
+      b <- run_mocked(make, .posterior_means_glm = no_shortcut)
+
+      expect_equal(attr(a, ".draws"), attr(b, ".draws"), tolerance = 1e-10)
+      expect_equal(get_est(a), get_est(b), tolerance = 1e-10)
+    },
+    .cases = patrick::cases(
+      list(case = "an identity link, by subgroup", model = "identity",
+           curve = function(fit) adrf(fit, treat = "logBLL", n = 7, by = ~Male,
+                                         data = nhanes3lead)),
+      list(case = "a logit link", model = "logit",
+           curve = function(fit) adrf(fit, treat = "logBLL", n = 7, data = nhanes3lead)),
+      list(case = "a logit link on the link scale", model = "logit",
+           curve = function(fit) adrf(fit, treat = "logBLL", n = 7, type = "link",
+                                         data = nhanes3lead)),
+      list(case = "a log link with weights", model = "log",
+           curve = function(fit) adrf(fit, treat = "logBLL", n = 7, wts = nhanes3lead$PIR + 1,
+                                         data = nhanes3lead)),
+      list(case = "a shift curve", model = "identity",
+           curve = function(fit) shift_curve(fit, treat = "logBLL", shift = c(-1, 1), n = 7,
+                                                data = nhanes3lead))
+    )
+  )
+})
+
+test_that("posterior draws from the model matrix that do not match the predictions fall back to the predictions", {
+  skip_if_not_installed("patrick")
+
+  fit <- fit_stan(I(Block >= 14) ~ splines::ns(logBLL, 3) + Male + PIR,
+                  family = binomial())
+
+  make <- function() {
+    adrf(fit, treat = "logBLL", n = 5, data = nhanes3lead)
+  }
+
+  original <- run_mocked(make, .posterior_means_glm = no_shortcut)
+
+  # Proposals with planted errors, each made from the correct one
+  corruptions <- list(
+    wrong_link = function(prop) {
+      prop$identity <- TRUE
+      prop
+    },
+    draws_out_of_order = function(prop) {
+      prop$B <- prop$B[c(2:nrow(prop$B), 1L), , drop = FALSE]
+      prop
+    },
+    columns_swapped = function(prop) {
+      prop$B[, 2:3] <- prop$B[, 3:2]
+      prop
+    },
+    treatment_ignored = function(prop) {
+      design <- prop$design
+      prop$design <- function(nd) {
+        nd$logBLL <- 1
+        design(nd)
+      }
+      prop
+    }
+  )
+
+  patrick::with_parameters_test_that(
+    "{corruption}",
+    {
+      corrupt <- corruptions[[corruption]]
+      corrupted <- function(orig) {
+        function(x, ...) {
+          corrupt(call_method(".posterior_glm_proposal", x, ...))
+        }
+      }
+
+      checks <- call_recorder()
+      at <- call_counter()
+      a <- run_mocked(make, .posterior_glm_proposal = corrupted,
+                      .draws_match = checks$wrap,
+                      .posterior_means_at = at$wrap)
+
+      # The corrupted draws reached the check and failed it at the first value
+      # checked, and the predictions at the three checked values were followed
+      # by the predictions at every value
+      expect_gte(length(checks$values()), 1L)
+      expect_false(all(unlist(checks$values())))
+      expect_identical(at$count(), 3L + 5L)
+
+      expect_equal(attr(a, ".draws"), attr(original, ".draws"), tolerance = 1e-12)
+    },
+    corruption = names(corruptions)
+  )
+})
+
+test_that("models the model-matrix draws do not apply to use the predictions at every value", {
+  skip_if_not_installed("patrick")
+
+  patrick::with_parameters_test_that(
+    "{case}",
+    {
+      fit <- make_fit()
+
+      proposals <- call_recorder(".posterior_glm_proposal")
+      at <- call_counter()
+      a <- run_mocked(function() {
+        suppressWarnings(adrf(fit, treat = "logBLL", n = n, data = nhanes3lead))
+      }, .posterior_glm_proposal = proposals$wrap, .posterior_means_at = at$wrap)
+
+      # Either no proposal was asked for or the method declined to make one
+      expect_identical(length(proposals$values()), n_proposals)
+      expect_true(all(vapply(proposals$values(), is.null, logical(1L))))
+      expect_identical(at$count(), n)
+      expect_true(all(is.finite(get_est(a))))
+    },
+    .cases = patrick::cases(
+      list(case = "a model with an offset", n = 5L, n_proposals = 1L,
+           make_fit = function() {
+             fit_stan(Block ~ logBLL + PIR + offset(log(Age)), family = poisson())
+           }),
+      # The check would predict at as many values as the original
+      list(case = "three treatment values", n = 3L, n_proposals = 0L,
+           make_fit = function() {
+             fit_stan(Math ~ logBLL + Male + PIR)
+           })
+    )
+  )
 })

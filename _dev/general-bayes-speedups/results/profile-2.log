@@ -1,0 +1,50 @@
+OMP: Warning #179: Function Can't set size of /tmp file failed:
+[progress] general/Bayes speedups: profiles  (20261129-121628-general-bayes-speedups-prof, 3 models)
+[progress] dir: /Users/NoahGreifer/Dropbox/Research/R/adrftools/.progress-runs/20261129-121628-general-bayes-speedups-prof
+[progress] widget: http://127.0.0.1:8801/widget.html
+
+===== gam (general path, 51 values, 33 coefs): 76.78 s with unconditional, 1.11 s with vcov = "none"
+                  self.time self.pct
+".C"                 44.450    77.93
+"matrix"              5.450     9.55
+"strsplit"            0.920     1.61
+".External2"          0.625     1.10
+"standardGeneric"     0.600     1.05
+"t.default"           0.580     1.02
+".Fortran"            0.515     0.90
+"factor"              0.435     0.76
+"[.data.frame"        0.410     0.72
+"as.double"           0.400     0.70
+"PredictMat"          0.365     0.64
+"as.vector"           0.320     0.56
+
+===== polr (general path, 51 values, 17 coefs): 16.93 s with unconditional, 0.41 s with vcov = "none"
+               self.time self.pct
+"diff.default"     3.165    22.72
+"apply"            2.705    19.42
+"diff"             2.440    17.52
+"%in%"             1.150     8.26
+"FUN"              0.530     3.80
+"factor"           0.375     2.69
+"max"              0.305     2.19
+"splineDesign"     0.300     2.15
+".get_predict"     0.240     1.72
+"length"           0.230     1.65
+"length<-"         0.230     1.65
+"as.matrix"        0.190     1.36
+
+===== stan4bart (bayes path, 11 values, NA coefs): 6.54 s with posterior, 6.51 s with vcov = "none"
+                       self.time self.pct
+"predict.stan4bartFit"     5.845    95.51
+"t.default"                0.090     1.47
+"array"                    0.080     1.31
+"%*%"                      0.045     0.74
+"fmean.matrix"             0.020     0.33
+"standardGeneric"          0.010     0.16
+".External"                0.005     0.08
+".External2"               0.005     0.08
+"[["                       0.005     0.08
+"as.character.factor"      0.005     0.08
+"density.default"          0.005     0.08
+"grepl"                    0.005     0.08
+[progress] done: 3/3 done, 3 ok, 0 failed | elapsed 5m 16s | finished 12:21:44pm | 0.01/s

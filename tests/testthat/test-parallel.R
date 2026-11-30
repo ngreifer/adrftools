@@ -52,12 +52,19 @@ test_that("effect curves do not depend on the plan", {
       expect_identical(many[["after"]], one[["after"]])
     },
     .cases = patrick::cases(
-      list(case = "the columns of the numerical gradient", pkg = "betareg",
+      list(case = "the predictions that check an analytic gradient", pkg = "betareg",
            make = function() {
              d <- transform(nhanes3lead, y = (Block + .5) / (max(Block) + 1))
              fit <- betareg::betareg(y ~ splines::ns(logBLL, 3) * Male + Age,
                                      data = d)
              adrf(fit, treat = "logBLL", n = 11)
+           }),
+      # An extended family has no analytic gradient
+      list(case = "the columns of the numerical gradient", pkg = "mgcv",
+           make = function() {
+             fit <- mgcv::gam(Block ~ s(logBLL) + Male + Age, data = nhanes3lead,
+                              family = mgcv::nb())
+             adrf(fit, treat = "logBLL", n = 11, vcov = "conditional")
            }),
       list(case = "the gradient for each category of the outcome", pkg = "MASS",
            make = function() {

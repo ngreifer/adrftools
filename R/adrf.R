@@ -50,7 +50,7 @@
 #'
 #' ## Parallelization with \pkg{future}
 #'
-#' `adrf()` can run its slowest computations in parallel using the \CRANpkg{future} framework, which requires the \CRANpkg{future.apply} package to be installed. These are the bootstrap replicates, the predictions at each treatment value for Bayesian models, the numerical derivatives of the estimates with respect to the model coefficients (used in the delta method for models whose predictions are not computed from the model matrix), and the analyses of the imputed datasets for models fit to multiply imputed data. To request parallel processing, specify a future plan before calling `adrf()`, e.g., using
+#' `adrf()` can run its slowest computations in parallel using the \CRANpkg{future} framework, which requires the \CRANpkg{future.apply} package to be installed. These are the bootstrap replicates, the predictions at each treatment value for Bayesian models (other than generalized linear models, whose posterior draws are computed from the model matrix), the numerical derivatives of the estimates with respect to the model coefficients (used in the delta method for models whose predictions are not computed from the model matrix and whose derivatives are not computed analytically), and the analyses of the imputed datasets for models fit to multiply imputed data. To request parallel processing, specify a future plan before calling `adrf()`, e.g., using
 #'
 #' ```r
 #' future::plan("multisession", workers = 4)
@@ -879,6 +879,20 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
       pred_fun(data_grid = data_grid, beta0 = b, model = model, ...) |>
         as.vector()
     }
+
+    # The gradient of the estimates with respect to the coefficients, given
+    # the predictions `phat` at the coefficients and their standard errors
+    # (see .mean_prediction_gradient())
+    .general_gradient <- function(phat, se_b) {
+      .mean_prediction_gradient(x, b = beta0, phat = phat, se_b = se_b,
+                                data_grid = data_grid, type = type,
+                                outcome = outcome, g = cross_id, w = wi,
+                                g_one = GRP(list(by_id = rep.int(by_id, n),
+                                                 val_id = val_id),
+                                            sort = TRUE),
+                                w_one = rep.int(w_unit, n),
+                                mean_fun = .fmean, ...)
+    }
   }
 
   out <- list(est = NULL, vcov = NULL, boot = NULL, draws = NULL,
@@ -899,13 +913,22 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
     # are shared by every unit.
     cf <- lapply(vi, .cf_at)
 
-    draws <- par_lapply(cf, .posterior_means_at,
-                        model = x, model_data = model_data, treat = treat,
-                        type = type, outcome = outcome, g = out_by_id,
-                        w = w_out, mean_fun = .fmean, ...,
-                        seeds = parallel_streams(n),
-                        packages = .worker_packages(x),
-                        local = !.prepare_for_workers(x))
+    # For GLMs, the draws come from the model matrix and the coefficient draws
+    # when those match the predictions (see .posterior_means_glm())
+    draws <- .posterior_means_glm(x, cf, model_data = model_data,
+                                  treat = treat, type = type,
+                                  outcome = outcome, g = out_by_id,
+                                  w = w_out, mean_fun = .fmean, ...)
+
+    if (is_null(draws)) {
+      draws <- par_lapply(cf, .posterior_means_at,
+                          model = x, model_data = model_data, treat = treat,
+                          type = type, outcome = outcome, g = out_by_id,
+                          w = w_out, mean_fun = .fmean, ...,
+                          seeds = parallel_streams(n),
+                          packages = .worker_packages(x),
+                          local = !.prepare_for_workers(x))
+    }
 
     out[["draws"]] <- draws |>
       do.call(what = "rbind") |>
@@ -1028,16 +1051,13 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
     else {
       phat <- est_fun(x)
 
-      gr <- .gradient(.mean_prediction, .x = beta0, model = x,
-                      data_grid = data_grid, type = type, outcome = outcome,
-                      g = cross_id, w = wi, mean_fun = .fmean, ...,
-                      .packages = .worker_packages(x))
+      # `infl` (the influence of each unit on the coefficients) was computed by
+      # .coef_influence() in process_vcov_and_cluster(); the covariance of the
+      # coefficients is its crossproduct divided by the squared number of rows
+      gr <- .general_gradient(phat, se_b = sqrt(colSums(infl^2)) / fnrow(infl))
     }
 
     out[["est"]] <- .fmean(phat, g = cross_id, w = wi)
-
-    # `infl` (the influence of each unit on the coefficients) was computed by
-    # .coef_influence() in process_vcov_and_cluster()
 
     if (!inherits(x, "svyglm")) {
       # bread() is scaled by the number of units with nonzero model weights,
@@ -1104,6 +1124,8 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
     }
   }
   else {
+    V <- marginaleffects::get_vcov(x, vcov = vcov)
+
     if (fast) {
       fp <- .fast_pass(beta0, grad = TRUE)
       phat <- fp[["phat"]]
@@ -1112,15 +1134,10 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
     else {
       phat <- est_fun(x)
 
-      gr <- .gradient(.mean_prediction, .x = beta0, model = x,
-                      data_grid = data_grid, type = type, outcome = outcome,
-                      g = cross_id, w = wi, mean_fun = .fmean, ...,
-                      .packages = .worker_packages(x))
+      gr <- .general_gradient(phat, se_b = sqrt(diag(V)))
     }
 
     out[["est"]] <- .fmean(phat, g = cross_id, w = wi)
-
-    V <- marginaleffects::get_vcov(x, vcov = vcov)
 
     if (fncol(gr) != fnrow(V)) {
       arg::err("the supplied covariance matrix does not have the right dimensions. It should have dimension {fncol(gr)} by {fncol(gr)} but actually has dimension {fnrow(V)} by {fncol(V)}")

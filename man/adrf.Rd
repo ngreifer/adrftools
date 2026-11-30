@@ -90,7 +90,7 @@ When \code{wts} is not supplied, the default depends on the model. When a \verb{
 
 \subsection{Parallelization with \pkg{future}}{
 
-\code{adrf()} can run its slowest computations in parallel using the \CRANpkg{future} framework, which requires the \CRANpkg{future.apply} package to be installed. These are the bootstrap replicates, the predictions at each treatment value for Bayesian models, the numerical derivatives of the estimates with respect to the model coefficients (used in the delta method for models whose predictions are not computed from the model matrix), and the analyses of the imputed datasets for models fit to multiply imputed data. To request parallel processing, specify a future plan before calling \code{adrf()}, e.g., using
+\code{adrf()} can run its slowest computations in parallel using the \CRANpkg{future} framework, which requires the \CRANpkg{future.apply} package to be installed. These are the bootstrap replicates, the predictions at each treatment value for Bayesian models (other than generalized linear models, whose posterior draws are computed from the model matrix), the numerical derivatives of the estimates with respect to the model coefficients (used in the delta method for models whose predictions are not computed from the model matrix and whose derivatives are not computed analytically), and the analyses of the imputed datasets for models fit to multiply imputed data. To request parallel processing, specify a future plan before calling \code{adrf()}, e.g., using
 
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{future::plan("multisession", workers = 4)
 }\if{html}{\out{</div>}}
