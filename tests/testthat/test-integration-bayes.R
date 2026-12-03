@@ -335,3 +335,22 @@ test_that("models the model-matrix draws do not apply to use the predictions at 
     )
   )
 })
+
+test_that("the stan_glm() proposal declines coefficients missing from the draws and offset terms", {
+  propose <- function(fit) {
+    call_method(".posterior_glm_proposal", fit, model_data = nhanes3lead,
+                type = "response")
+  }
+
+  fit <- fit_stan(Math ~ logBLL + Male + PIR)
+  expect_type(propose(fit), "list")
+
+  renamed <- fit
+  names(renamed$coefficients)[2L] <- "other"
+  expect_null(propose(renamed))
+
+  # An offset in the formula is refused even when the fit stores none
+  fit <- fit_stan(Block ~ logBLL + PIR + offset(log(Age)), family = poisson())
+  fit$offset <- NULL
+  expect_null(propose(fit))
+})

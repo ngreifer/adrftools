@@ -250,9 +250,11 @@ test_that("as_adrf() refuses clarify output it cannot convert", {
   set.seed(123)
   s <- clarify::sim(fit, n = 50)
 
+  # Output with `by` from versions of clarify that do not store the subgroups
   cb <- clarify::sim_adrf(s, var = "logBLL", n = 5, by = ~Male,
                           verbose = FALSE)
-  expect_error(as_adrf(cb), "subset")
+  attr(cb, "by_grid") <- attr(cb, "by_id") <- NULL
+  expect_error(as_adrf(cb), "does not store the subgroups")
 
   ca <- clarify::sim_adrf(s, var = "logBLL", n = 5, verbose = FALSE)
 
@@ -263,4 +265,109 @@ test_that("as_adrf() refuses clarify output it cannot convert", {
   bad <- ca
   bad[1L, 2L] <- NA
   expect_error(as_adrf(bad), "finite")
+})
+
+# Versions of clarify after 0.2.3 store the subgroups defined by `by`, the
+# name of the outcome, and the family of the model
+skip_if_old_clarify <- function() {
+  skip_if_not_installed("clarify")
+  skip_if(utils::packageVersion("clarify") <= "0.2.3",
+          "this version of clarify does not store subgroups or the family")
+}
+
+test_that("as_adrf() converts subgroup ADRFs from clarify::sim_adrf() with `by`", {
+  skip_if_old_clarify()
+
+  fit <- glm(I(Block >= 12) ~ poly(logBLL, 2) * Male + PIR + Race,
+             data = nhanes3lead, family = binomial)
+
+  set.seed(123)
+  s <- clarify::sim(fit, n = 100)
+  at <- c(0, .5, 1, 1.5, 2)
+  cb <- clarify::sim_adrf(s, var = "logBLL", at = at, by = ~Male + Race,
+                          verbose = FALSE)
+
+  a <- as_adrf(cb)
+
+  by_grid <- attr(a, ".by_grid")
+  expect_identical(names(by_grid), c("Male", "Race"))
+  expect_identical(nrow(by_grid), 8L)
+  expect_identical(levels(by_grid$Race), levels(nhanes3lead$Race))
+  expect_identical(get_values(a), at)
+
+  # Each subgroup's curve is the one clarify computes with `subset`, which
+  # uses the same simulated coefficients
+  for (i in c(1L, 6L)) {
+    sub <- by_grid[i, ]
+    cs <- clarify::sim_adrf(s, var = "logBLL", at = at, verbose = FALSE,
+                            subset = Male == sub$Male & Race == sub$Race)
+    a_i <- as_adrf(cs)
+    rows <- (i - 1L) * length(at) + seq_along(at)
+
+    expect_equal(get_est(a)[rows], get_est(a_i), tolerance = 1e-12)
+    expect_equal(unname(attr(a, ".draws", exact = TRUE))[, rows],
+                 unname(attr(a_i, ".draws", exact = TRUE)), tolerance = 1e-12)
+  }
+
+  # The family and outcome of the model are used
+  expect_identical(attr(a, ".family")$link, "logit")
+  expect_output(print(a), "Block >= 12")
+
+  # The order of the estimates does not matter, and subgroups removed by
+  # subsetting are dropped
+  shuffled <- as_adrf(cb[rev(seq_len(ncol(cb)))])
+  expect_identical(get_est(shuffled), get_est(a))
+  expect_identical(attr(shuffled, ".by_grid"), by_grid)
+
+  kept <- attr(cb, "by_id") %in% c(2L, 5L)
+  a_kept <- as_adrf(cb[kept])
+  expect_identical(nrow(attr(a_kept, ".by_grid")), 2L)
+  expect_identical(get_est(a_kept), get_est(a)[c(6:10, 21:25)])
+
+  # Subgroups can be compared
+  cc <- curve_contrast(a_kept)
+  expect_equal(get_est(cc), get_est(a)[21:25] - get_est(a)[6:10], tolerance = 1e-12)
+  expect_no_error(summary(cc, hypothesis = "flat"))
+
+  # A subgroup missing a treatment value cannot be converted
+  expect_error(as_adrf(cb[-1L]), "same number of estimates")
+})
+
+test_that("as_adrf() uses the family clarify stores only for estimates on the scale of the outcome", {
+  skip_if_old_clarify()
+
+  fit <- glm(I(Block >= 12) ~ poly(logBLL, 2) + Male + PIR,
+             data = nhanes3lead, family = binomial)
+
+  set.seed(123)
+  s <- clarify::sim(fit, n = 50)
+
+  ca <- clarify::sim_adrf(s, var = "logBLL", n = 5, verbose = FALSE)
+  expect_identical(attr(as_adrf(ca), ".family")$link, "logit")
+
+  # A supplied family overrides it
+  expect_identical(attr(as_adrf(ca, family = gaussian), ".family")$link, "identity")
+
+  # On the link scale, the estimates are not means of the outcome
+  cl <- clarify::sim_adrf(s, var = "logBLL", n = 5, type = "link", verbose = FALSE)
+  expect_null(attr(as_adrf(cl), ".family"))
+
+  # An AMEF is not on the scale of the outcome either
+  cm <- clarify::sim_adrf(s, var = "logBLL", n = 5, contrast = "amef", verbose = FALSE)
+  expect_null(attr(as_adrf(cm), ".family"))
+
+  # Output without the family and outcome, as from earlier versions of clarify,
+  # is converted without them
+  old <- ca
+  attr(old, "family") <- attr(old, "response") <- NULL
+  a_old <- as_adrf(old)
+  expect_null(attr(a_old, ".family"))
+  expect_null(attr(a_old, ".response"))
+  expect_identical(get_est(a_old), get_est(as_adrf(ca)))
+
+  # Stored subgroups that do not match the estimates
+  cb <- clarify::sim_adrf(s, var = "logBLL", n = 5, by = ~Male, verbose = FALSE)
+  bad <- cb
+  attr(bad, "by_id") <- attr(bad, "by_id")[-1L]
+  expect_error(as_adrf(bad), "do not match its estimates")
 })

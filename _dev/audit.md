@@ -4,7 +4,7 @@ Audit of the package as of commit `4220e6d` plus the uncommitted working-tree ch
 
 None of the source files in `R/` were changed during the audit. All issues were fixed afterward on the same day, except issue 12, which was found not to be a bug; the minor issues were resolved by 2026-11-16, the last being M19 (the small-sample size of the omnibus test), fixed with HC2 and CR2 adjustments to the unconditional variance. Their headings are struck through, each has a note saying what changed, and each fixed issue's test moved from `test-known-issues.R` to the relevant test file as a regression test. With every issue resolved, `test-known-issues.R` was removed. Minor issues are numbered M1–M21 at the end.
 
-Line numbers refer to the files as they stand in the working tree.
+Line numbers refer to the files as they stood on 2026-11-12. The code behind the simultaneous posterior intervals and p-values (issues 6 and 24, M17) and the unused `simultaneous_conf_level()` (M13) has since been replaced: on 2026-12-03 all simultaneous inference moved to the *simultaneous* package, so the functions named in those notes no longer exist in `R/`.
 
 ## Silent wrong results
 

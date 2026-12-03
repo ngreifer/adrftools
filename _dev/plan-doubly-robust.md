@@ -1,6 +1,8 @@
 # Plan: doubly robust ADRFs (2026-11-18)
 
-Investigates adding the doubly robust (DR) estimator of Kennedy et al. (2017) while keeping *adrftools* a package for visualizing and testing effect curves rather than for fitting models. Item "Doubly robust estimation" in `_dev/feature-ideas.md`. No package code has been changed.
+Investigates adding the doubly robust (DR) estimator of Kennedy et al. (2017) while keeping *adrftools* a package for visualizing and testing effect curves rather than for fitting models. Item "Doubly robust estimation" in `_dev/feature-ideas.md`. No package code was changed for this plan.
+
+**Status (2026-12-03).** Option 1 is implemented as the generic `as_adrf()` (2026-12-02), with a default method and a method for `clarify::sim_adrf()` output, including its subgroups (2026-12-03); see the notes under each heading below. The method for *discoverHTE*'s `<erf>` objects is to be an `as_adrf()` method rather than an `adrf()` method, still living in *discoverHTE*. Option 2 has not been started.
 
 **Recommendation.** Do the first option now: an exported constructor that turns estimates computed elsewhere into an `effect_curve`, with the `adrf()` method for *discoverHTE*'s objects living in *discoverHTE*. Then, if a native DR estimator is wanted, implement Kennedy's estimator from the user's outcome model and the user's estimate of the generalized propensity score (GPS) at each unit's observed treatment, which balancing weights can supply. That avoids most of the density problem: Kennedy's estimator evaluates the conditional density of the treatment only at the observed treatment values, never on a grid. TMLE and the estimator of Colangelo and Lee (2026) need the conditional density at every grid value for every unit, so they are harder here, not easier. Two later additions reuse the same inputs and suit the package's focus on testing, and neither needs a bandwidth: Westling's (2022) DR test of a flat ADRF, and DR projections of the ADRF onto parametric models.
 
@@ -41,7 +43,7 @@ The treatment-side inputs fall into two tiers. **Tier 1** is one number per unit
 
 ### The Constructor
 
-*Implemented 2026-12-02 as the generic `as_adrf()` with a default method taking estimates, treatment values, and a covariance matrix (plus `treat`, `by`, `family`, `response`, `df`); influence values, the observed treatment, posterior draws, and a `label` were left out. See `?as_adrf`.*
+*Implemented 2026-12-02 as the generic `as_adrf()` with a default method taking estimates, treatment values, and a covariance matrix (plus `treat`, `by`, `family`, `response`, `df`); influence values, the observed treatment, posterior draws, and a `label` were left out. Since 2026-12-03 the values need not be equally spaced, because the default interpolation bandwidth follows the local spacing of the grid. See `?as_adrf`.*
 
 An exported function (name open; `as_adrf()` for now) builds an ADRF `effect_curve` from estimates on a grid:
 
@@ -64,6 +66,8 @@ What works on the result: printing, plotting, evaluation between grid points, `s
 Allowing posterior draws (the `"posterior"` path needs only a draws matrix) would cover Bayesian estimates made elsewhere; bootstrap replicates would need wrapping in an *fwb*-like object for percentile intervals. Both are open questions.
 
 ### The Method for *discoverHTE*'s `<erf>` Objects
+
+*Decided after `as_adrf()` was written: this is an `as_adrf()` method (`@exportS3Method adrftools::as_adrf`), not an `adrf()` method; the rest of this section still applies.*
 
 *discoverHTE* is not on CRAN (checked against CRAN on 2026-11-18), and its own `_dev/TASKS.md` notes its GitHub URL does not resolve publicly yet, so *adrftools* cannot list it in Suggests. The method should live in *discoverHTE*, registered with `@exportS3Method adrftools::adrf` (delayed registration; *discoverHTE* already Suggests *adrftools*), and call the constructor.
 
@@ -167,7 +171,7 @@ Hines et al. (2026; estimators read from the LaTeX source of the preprint, arXiv
 
 ## Open Questions
 
-- The constructor's name (`as_adrf()`, `make_adrf()`, or an `adrf()` method for numeric vectors), and whether it should accept posterior draws or bootstrap replicates.
+- ~~The constructor's name~~ (settled: the generic `as_adrf()`). Whether its default method should accept posterior draws or bootstrap replicates; the `clarify_adrf` method already takes *clarify*'s draws as a posterior.
 - Whether the `<erf>` method should only convert, or re-smooth to honor `range`, `n`, and later `by` and `subset`.
 - The name of the treatment-side argument for Option 2, which inputs it accepts, and whether `weightit()` should store the GPS for continuous treatments.
 - Whether the DR curve uses Kennedy's $\hat\varpi(t) = P_n \hat\pi(t \mid X)$ when a Tier-2 model is supplied (matching *discoverHTE*) or always the kernel estimate (which Tier 1 needs anyway).

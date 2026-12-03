@@ -2,7 +2,7 @@
 
 A second pass over `R/`, the documentation, the vignette, and the README, after every issue in `_dev/audit.md` except M19 was resolved. Four reviewers covered the estimation pipeline (`adrf.R`, `get_estimator.r`, `gradient.R`, the first half of `aux_functions.R`), the helpers and inference code (the second half of `aux_functions.R`, `utils.R`, `posterior_inference.R`), the curve modifiers (`effect_curve.R`, `amef.R`, `curve_contrast.R`, `reference_curve.R`, `point_contrast.R`, `curve_projection.R`), and summaries, plots, printing, and documentation. Each reproduced its findings in R, and the code findings marked ✓ were reproduced again independently (scripts in the session's temporary directory; the key calls are quoted below). Findings marked ○ were reproduced only by the reviewer.
 
-Issues are numbered R1, R2, ... for reference. Line numbers are as of this audit.
+Issues are numbered R1, R2, ... for reference. Line numbers are as of this audit. On 2026-12-03 simultaneous inference moved to the *simultaneous* package, so the code described in the fixes for the posterior p-values (R10, R11) and for the simultaneous Wald p-values and critical values (R33, R34), such as `pmvt()` and `.mvt_crit()`, has been replaced; the behavior those fixes established is kept and tested.
 
 **Status (2026-11-16):** every item is resolved. Each is struck through with a note on what was done; R4 and R26 were resolved by restricting `transform` to transformations with a known inverse and derivative, and R38 was finished on 2026-11-16 by building the model matrix one treatment value at a time.
 

@@ -556,7 +556,7 @@
   tt <- stats::model.frame(tt, data = x[["data"]]) |>
     stats::terms()
 
-  B <- brms::fixef(x, summary = FALSE)
+  B <- .brms_coef_draws(x)
 
   if (("Intercept" %in% colnames(B)) != (.attr(tt, "intercept") == 1L)) {
     return(NULL)
@@ -577,4 +577,11 @@
 
   list(B = B, design = design, linkinv = stats::make.link(link)$linkinv,
        identity = identical(link, "identity"))
+}
+
+# The draws of the population-level coefficients of a brms::brm() fit, one row
+# per draw (a function of its own so the tests can supply draws for a fit made
+# with `empty = TRUE`, which has none)
+.brms_coef_draws <- function(x) {
+  brms::fixef(x, summary = FALSE)
 }

@@ -44,7 +44,7 @@ Timing: for `multinom(M3 ~ ns(logBLL, 3) * (PIR + Male + Age + Race))` (56 coeff
 
 Every effect curve stores its estimates as one vector ordered by row of `.by_grid`, then grid value. `.make_fun()`, `add_est_labels()`, `process_subset_by_grid()`, `summary.effect_curve()`, `summary.curve_est()`, `plot.effect_curve()`, `print.effect_curve()`, `amef()`, `reference_curve()`, `point_contrast()`, and `curve_projection()` all work block by block over `fnrow(.by_grid)` (`get_n_by()`). If the category is a column of `.by_grid`, all of them work without change: estimates are labeled by category, `f(logBLL = 1, subset = category == "hi")` gives one category, `plot()` draws one line per category, `amef()` gives each category's derivative curve, and `summary()` tests each category's curve.
 
-The joint covariance across categories is singular (the probabilities sum to 1). The omnibus tests use the eigenvalues of the weighted covariance and never invert it, and the correlation matrix for simultaneous bands is already prepared for `mvtnorm` when it is rank deficient, so neither breaks; both still need a test.
+The joint covariance across categories is singular (the probabilities sum to 1). The omnibus tests use the eigenvalues of the weighted covariance and never invert it, and the correlation matrix for simultaneous bands is already prepared for `mvtnorm` when it is rank deficient, so neither breaks; both still need a test. (Since 2026-12-03, simultaneous bands come from *simultaneous*, which accepts singular covariance matrices directly.)
 
 ### Changes
 

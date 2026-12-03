@@ -1,6 +1,6 @@
-# Feature and improvement ideas (updated 2026-11-24)
+# Feature and improvement ideas (updated 2026-12-03)
 
-First collected on 2026-11-12 while auditing the package and writing the test suite, and checked against the development version on 2026-11-24. Ordered roughly by how much I think each would help users, within each section. Ideas added on 2026-11-24 are marked *(new)*. Multivariate treatments are planned in `_dev/plan-multivariate-treatments.md`, and decisions already on the task list (the default `integrate`, the default `hypothesis` for reference curves, the open questions about `shift_curve()`) are in `_dev/TASKS.md`; neither is repeated here. Ideas that have been implemented are listed at the end.
+First collected on 2026-11-12 while auditing the package and writing the test suite, and checked against the development version on 2026-11-24 and 2026-12-03. Ordered roughly by how much I think each would help users, within each section. Ideas added on 2026-11-24 are marked *(new)*. Multivariate treatments are planned in `_dev/plan-multivariate-treatments.md`, and decisions already on the task list (the default `integrate`, the default `hypothesis` for reference curves, the open questions about `shift_curve()`) are in `_dev/TASKS.md`; neither is repeated here. Ideas that have been implemented are listed at the end.
 
 ## Inference
 
@@ -12,13 +12,11 @@ First collected on 2026-11-12 while auditing the package and writing the test su
 
 **Uncertainty from smoothing-parameter selection in `gam()` fits** *(new)*. The unconditional variance treats the smoothing parameters as fixed, and on `nhanes3lead` it is smaller than a bootstrap that reselects them (0.066 against 0.086 at `logBLL = 1`). An option that adds a correction like the one behind `vcov.gam(unconditional = TRUE)` would close most of the gap; extended families (`nb()`, `tw()`) currently fall back to the conditional variance. Details are in `_dev/TASKS.md`.
 
-**Parallel bootstrapping.** Documenting `fwb.args = list(cl = <n>)` in `?adrf` and the vignette would help with large models; `fwb()` already supports it.
-
 ## Estimands
 
-**Doubly robust estimation.** The pseudo-outcome kernel-smoothing estimator of Kennedy et al. (2017), taking the user's outcome model and a treatment-side input (GPS values or stabilized weights). Planned in `_dev/plan-doubly-robust.md`: first an exported constructor that turns curves estimated elsewhere into an `effect_curve` (with the `adrf()` method for *discoverHTE*'s `<erf>` objects living in *discoverHTE*), then possibly Kennedy's estimator. The constructor is useful on its own, since it would give curves from any method the plotting, contrasts, and omnibus tests of *adrftools*.
+**Doubly robust estimation.** The pseudo-outcome kernel-smoothing estimator of Kennedy et al. (2017), taking the user's outcome model and a treatment-side input (GPS values or stabilized weights). Planned in `_dev/plan-doubly-robust.md`. Its first step, a constructor for curves estimated elsewhere, is done (`as_adrf()`, below); what remains is the `as_adrf()` method for *discoverHTE*'s `<erf>` objects, which would live in *discoverHTE*, and possibly Kennedy's estimator itself.
 
-**Multi-category outcomes.** Ordinal and multinomial models (`polr`, `ordinal_weightit`, `multinom_weightit`, `nnet::multinom`, *brms* `categorical`) return one prediction per category. `adrf()` now gives an informative error for them. Planned (2026-11-24) in `_dev/plan-categorical-outcomes.md`: the curves for all categories are estimated at once, with the category stored as a column of `.by_grid`, so `subset`, `summary()`, and `plot()` select a category as they select a subgroup. Sums across categories (e.g., the probability of the top two categories of an ordinal outcome) would be a natural addition once that exists.
+**Sums across outcome categories.** Now that `adrf()` estimates a curve for each category of a multi-category outcome, linear combinations of the categories would be a natural addition: the probability of the top two categories of an ordinal outcome, cumulative probabilities, or an expected score. Listed in `_dev/plan-categorical-outcomes.md` as a follow-up.
 
 **Thresholds.** The treatment value at which the ADRF crosses a given outcome value, or the minimum effective dose, with an interval from inverting the simultaneous band.
 
@@ -42,15 +40,15 @@ First collected on 2026-11-12 while auditing the package and writing the test su
 
 **Several curves on one plot** *(new)*. A way to overlay effect curves from different outcome models (e.g., a GLM and a BART fit) or estimators, for checking sensitivity to the model specification. Plotting needs only the estimates and bands; contrasts between the curves would need their joint covariance, which is available for the bootstrap with shared weights but not otherwise.
 
-**`tidy()`, `glance()`, and `as.data.frame()` methods.** These would need *generics*, which was removed from Suggests because nothing used it (audit R44). `confint()` methods for `curve_est` and `curve_projection` would also be natural.
+**`tidy()` and `glance()` methods.** These would need *generics*, which was removed from Suggests because nothing used it (audit R44). `confint()` methods for `curve_est` and `curve_projection` would also be natural. (`as.data.frame()` for effect curves exists; see below.)
 
 **Pointwise and simultaneous bands together.** An option to draw both, as is common in the functional data literature.
 
 ## Package internals
 
-**Parallel predictions for slow models** *(new)*. Predictions for each treatment value are independent, and for some models they dominate the run time: a *bartisan* soft-rule fit on `nhanes3lead` takes about 1.7 s per grid point, so the vignette uses `n = 21`. Running `.data_at()` predictions across treatment values in parallel (with *mirai* or `parallel::mclapply()`, opt in) would help Bayesian and machine-learning models. The fast path for `lm()` and `glm()` models is already quick.
+**Parallel predictions for non-Bayesian models on the general path.** Since 2026-11-24, posterior predictions at each treatment value and the columns of the numerical gradient run on the workers of a *future* plan (below), but the predictions at the coefficient estimates for models on the general path do not. They matter less since the analytic gradients of 2026-11-30, which made `adrf()` 4 to 10 times faster on `gam()`, `polr()`, and `betareg()` fits.
 
-**Expose the interpolation settings** (`degree`, `kernel`, `bw`) in `adrf()` or as an option. (Capping the degree for small grids, audit issue 9, is done.)
+**Expose the interpolation settings** (`degree`, `kernel`, `bw`) in `adrf()` or as an option. (Capping the degree for small grids, audit issue 9, is done, and since 2026-12-03 the default bandwidth follows the local spacing of the grid, so unequally spaced grids from `as_adrf()` interpolate well.)
 
 **Plot snapshot tests.** *vdiffr* snapshots would catch visual regressions that the current `layer_data()` checks miss (labels, legends, colors).
 
@@ -64,6 +62,9 @@ First collected on 2026-11-12 while auditing the package and writing the test su
 - **Density-weighted omnibus tests and projections** (2026-11-16): the `integrate` argument of `summary.effect_curve()` and `curve_projection()`, which also covers part of the quantile-grid idea.
 - **`subset`, `by`, `wts`, and `cluster` from the full data**, not just model predictors (audit issue 31).
 - **Memory for large samples** (audit R38, 2026-11-16): the model matrix is built one treatment value at a time from a model frame of the whole grid, which cut peak memory on the `?adrf` example from 447 MB to 169 MB at `n = 201`.
-- **Unused helpers** (audit M13): `simultaneous_conf_level()` moved to `_dev/`; the other helpers and `make_rmvt()` are kept for possible future features, such as multivariate treatments.
+- **Unused helpers** (audit M13): `simultaneous_conf_level()` moved to `_dev/` and was deleted on 2026-12-03, since `simultaneous::calibrate_level()` replaces it; the other helpers and `make_rmvt()` are kept for possible future features, such as multivariate treatments.
 - **Plot data access** (2026-11-25): an `as.data.frame()` method for effect curves returns the estimates at the grid points and the confidence bands `plot()` draws, computed by the same code.
 - **Richer print output** (2026-11-25): `print()` reports the number of grid points and subgroups, the sample size and number of imputed datasets, and the small-sample adjustment (HC2, HC1, CR2, CR1, or the survey design), the type of bootstrap or named covariance matrix, and the number of replicates or draws.
+- **Multi-category outcomes** (2026-11-24): `adrf()` and `shift_curve()` estimate a curve for each category of `polr()`, `multinom()`, `ordinal_weightit()`, `multinom_weightit()`, and *brms* categorical models, with the category stored as a column of `.by_grid` and selected by a new `outcome` argument (`_dev/plan-categorical-outcomes.md`).
+- **Parallel bootstrapping and predictions** (2026-11-24): with a *future* plan set, the bootstrap replicates (through `cl = "future"` in `fwb()`), the posterior predictions at each treatment value, the columns of the numerical gradient, and the imputed datasets run on its workers, with results that do not depend on the number of workers.
+- **Curves estimated elsewhere** (2026-12-02): `as_adrf()` turns estimates on a grid with their covariance matrix into an ADRF, so curves from any method get the plots, contrasts, and tests of *adrftools*; a method for `clarify::sim_adrf()` output was added on 2026-12-03, which takes the subgroups, outcome, and family that the development version of *clarify* stores.

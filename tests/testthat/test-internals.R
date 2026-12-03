@@ -144,23 +144,6 @@ test_that(".sim_p_value() agrees with exact p-values", {
   expect_error(adrftools:::make_rmvt(c(0, 0), diag(3)), "Incompatible")
 })
 
-# test_that("simultaneous_conf_level() returns the pointwise level for a simultaneous band", {
-#   V <- matrix(.5, 3, 3)
-#   diag(V) <- 1
-#
-#   lvl <- adrftools:::simultaneous_conf_level(V, .95)
-#   expect_gt(lvl, .95)
-#   expect_lt(lvl, 1)
-#
-#   # Independent estimates follow the Sidak correction
-#   set.seed(1)
-#   expect_equal(adrftools:::simultaneous_conf_level(diag(3) * 4, .95), .95^(1 / 3),
-#                tolerance = 1e-3)
-#   expect_identical(adrftools:::simultaneous_conf_level(V, 0), 0)
-#
-#   expect_error(adrftools:::simultaneous_conf_level(matrix(1:4, 2), .95), "valid covariance")
-# })
-
 test_that("pool_est() applies Rubin's rules", {
   est <- list(c(1, 2), c(3, 4))
   V <- list(diag(2), 3 * diag(2))
