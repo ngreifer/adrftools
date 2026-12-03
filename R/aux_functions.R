@@ -1936,13 +1936,39 @@ process_df <- function(fit) {
     return(Inf)
   }
 
-  statistic <- insight::find_statistic(fit)
+  # insight cannot describe some models it supports (e.g., MASS::polr() fits
+  # with `method = "loglog"`, for which it calls binomial(link = "loglog")), so
+  # their residual degrees of freedom are used instead
+  statistic <- try(insight::find_statistic(fit), silent = TRUE)
+
+  if (null_or_error(statistic)) {
+    return(.residual_df(fit))
+  }
 
   if (identical(statistic, "chi-squared statistic")) {
     return(Inf)
   }
 
-  insight::get_df(fit, type = "wald", statistic = statistic)
+  .df <- try(insight::get_df(fit, type = "wald", statistic = statistic),
+             silent = TRUE)
+
+  if (null_or_error(.df)) {
+    return(.residual_df(fit))
+  }
+
+  .df
+}
+
+# The residual degrees of freedom of a model, or Inf when it has none
+.residual_df <- function(fit) {
+  .df <- try(stats::df.residual(fit), silent = TRUE)
+
+  if (null_or_error(.df) || !is.numeric(.df) || length(.df) != 1L ||
+      !is.finite(.df) || .df <= 0) {
+    return(Inf)
+  }
+
+  .df
 }
 
 process_null <- function(null = NULL, x = NULL) {

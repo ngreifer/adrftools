@@ -332,8 +332,6 @@ test_that("proposals decline models and coefficients they cannot read", {
 test_that("polr() proposals reproduce the predicted probabilities for every link", {
   skip_if_not_installed("MASS")
 
-  # adrf() cannot be used with method = "loglog", because insight cannot make
-  # its family, so the proposal is checked against the predictions directly
   grid <- d_fast[1:40, ]
 
   for (method in c("logistic", "probit", "cloglog", "loglog", "cauchit")) {
@@ -347,6 +345,29 @@ test_that("polr() proposals reproduce the predicted probabilities for every link
     expect_equal(prop$pred, as.vector(stats::predict(fit, grid, type = "probs")),
                  tolerance = 1e-10, info = method)
   }
+})
+
+test_that("polr() fits with the loglog link get an ADRF with the analytic gradient", {
+  skip_if_not_installed("MASS")
+
+  # insight cannot build the family of these fits, so process_df() uses the
+  # residual degrees of freedom, and sandwich cannot compute their estimating
+  # functions, so the unconditional variance falls back to the conditional one
+  fit <- fit_general("polr_loglog")
+
+  expect_identical(adrftools:::process_df(fit), fit$df.residual)
+
+  expect_analytic_gradient(fit, vcov = "conditional")
+
+  a <- adrf(fit, treat = "logBLL", n = 5, vcov = "conditional")
+  vals <- get_values(a)
+  manual <- vapply(vals, function(v) {
+    colMeans(stats::predict(fit, transform(d_fast, logBLL = v), type = "probs"))
+  }, numeric(3L))
+  expect_equal(get_est(a), as.vector(t(manual)), tolerance = 1e-10)
+  expect_identical(attr(a, ".df"), fit$df.residual)
+
+  expect_warning(adrf(fit, treat = "logBLL", n = 5), "Using \"conditional\"")
 })
 
 test_that("a proposed gradient with the wrong dimensions fails its check before any prediction", {
