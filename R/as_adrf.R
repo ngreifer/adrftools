@@ -3,7 +3,7 @@
 #' @description
 #' `as_adrf()` creates an `<effect_curve>` object from estimates of the average dose-response function (ADRF) computed elsewhere at a grid of treatment values, along with their covariance matrix. The result can be printed, plotted, and tested like the output of [adrf()]. A method converts the output of \pkgfun{clarify}{sim_adrf}, including its simulated draws.
 #'
-#' @param x for the default method, a numeric vector of estimates of the ADRF, one for each treatment value in `values` (and, when `by` is supplied, for each subgroup). For the `clarify_adrf` method, the output of \pkgfun{clarify}{sim_adrf}, computed without `by`.
+#' @param x for the default method, a numeric vector of estimates of the ADRF, one for each treatment value in `values` (and, when `by` is supplied, for each subgroup). For the `clarify_adrf` method, the output of \pkgfun{clarify}{sim_adrf}.
 #' @param values a numeric vector of the treatment values at which the estimates in `x` were computed, with one value for each estimate. The treatment values need not be equally spaced, but when `by` is supplied, the same treatment values must appear in every subgroup. The estimates can be supplied in any order; they will be sorted by subgroup and treatment value.
 #' @param vcov optional; the covariance matrix of the estimates in `x`, with one row and one column for each estimate, in the same order as `x`. It must be symmetric and positive semidefinite. If omitted, the effect curve has point estimates only, and no inference can be performed. Standard errors alone cannot be supplied; see Details.
 #' @param treat a string containing the name of the treatment, which is used as the name of the argument to the effect curve and in printed and plotted output. Default is `"treat"`.

@@ -23,7 +23,7 @@ as_adrf(x, ...)
 \method{as_adrf}{clarify_adrf}(x, family = NULL, response = NULL, ...)
 }
 \arguments{
-\item{x}{for the default method, a numeric vector of estimates of the ADRF, one for each treatment value in \code{values} (and, when \code{by} is supplied, for each subgroup). For the \code{clarify_adrf} method, the output of \pkgfun{clarify}{sim_adrf}, computed without \code{by}.}
+\item{x}{for the default method, a numeric vector of estimates of the ADRF, one for each treatment value in \code{values} (and, when \code{by} is supplied, for each subgroup). For the \code{clarify_adrf} method, the output of \pkgfun{clarify}{sim_adrf}.}
 
 \item{\dots}{further arguments passed to other methods; ignored by the default method.}
 
