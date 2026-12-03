@@ -876,7 +876,7 @@ ade(sc_bll_boot) |>
 ## Average Derivative Effect Estimates
 ## ──────────────────────────────────
 ##  Estimate  P-value  CI Low CI High
-##   -0.5809 < 0.0001 -0.8198   -0.37
+##   -0.5809 < 0.0001 -0.8274 -0.3178
 ## ──────────────────────────────────
 ## Inference: bootstrap, pointwise
 ## Confidence level: 95%

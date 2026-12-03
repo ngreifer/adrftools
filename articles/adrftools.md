@@ -1131,7 +1131,7 @@ adrf_bll_male_contrast(logBLL = c(0, 1, 2)) |>
 ##                 Contrast logBLL Estimate Std. Error      t P-value  CI Low CI High
 ##  [Male = 1] - [Male = 0]      0  -0.0938     0.3483 -0.269  0.9901 -0.9250  0.7374
 ##  [Male = 1] - [Male = 0]      1  -0.8551     0.2283 -3.746  0.0006 -1.3998 -0.3103
-##  [Male = 1] - [Male = 0]      2  -0.9300     0.4545 -2.046  0.1164 -2.0147  0.1547
+##  [Male = 1] - [Male = 0]      2  -0.9300     0.4545 -2.046  0.1164 -2.0147  0.1546
 ## ──────────────────────────────────────────────────────────────────────────────────
 ## Inference: unconditional, simultaneous
 ## Confidence level: 95% (t* = 2.386, df = 2401)
@@ -1291,7 +1291,7 @@ adrf_bll_bin(logBLL = c(0, 1, 2)) |>
 ##  logBLL Estimate Std. Error CI Low CI High
 ##       0   0.2420     0.0226 0.1880  0.2959
 ##       1   0.1926     0.0147 0.1574  0.2276
-##       2   0.0752     0.0205 0.0263  0.1241
+##       2   0.0752     0.0205 0.0262  0.1241
 ## ──────────────────────────────────────────
 ## Inference: unconditional, simultaneous
 ## Confidence level: 95% (z* = 2.386)
@@ -1974,9 +1974,9 @@ adrf_bll_bayes(logBLL = c(0, 1, 2)) |>
 ##         ADRF Estimates
 ## ───────────────────────────────
 ##  logBLL Estimate CI Low CI High
-##       0    8.394  8.113   8.702
-##       1    8.007  7.746   8.259
-##       2    7.184  6.810   7.516
+##       0    8.389  8.074   8.677
+##       1    8.002  7.728   8.280
+##       2    7.153  6.729   7.536
 ## ───────────────────────────────
 ## Inference: posterior, simultaneous
 ## Confidence level: 95%

@@ -274,6 +274,6 @@ adrf1(logBLL = c(0, 1, 2)) |>
 #>       2   0.0739 -1.109   0.6029 0.0377  0.1399
 #> ───────────────────────────────────────────────
 #> Inference: unconditional, simultaneous
-#> Confidence level: 95% (z* = 2.385)
+#> Confidence level: 95% (z* = 2.386)
 #> Null value: 0.1
 ```

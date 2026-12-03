@@ -116,7 +116,7 @@ adrf_contrast(logBLL = c(0, 2)) |>
 #>  [Race = "White"] - [Race = "Hispanic"]      2  -0.5921     0.7006 -0.845
 #> ─────────────────────────────────────────────────────────────────────────
 #> Inference: unconditional, simultaneous
-#> Confidence level: 95% (t* = 2.59, df = 2377)
+#> Confidence level: 95% (t* = 2.588, df = 2377)
 #> Null value: 0
 
 # Test if ADRF differences are present

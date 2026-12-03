@@ -77,8 +77,12 @@ effect curve is initially evaluated. The effect curve estimates produced
 by a call to the `effect_curve` object are interpolated using 3rd-degree
 local polynomial regression with a Gaussian kernel and bandwidth equal
 to half the distance between grid points, unless they coincide with the
-grid points; this means the produced estimates are linear combinations
-of the grid point estimates.
+grid points. When the grid points are not equally spaced (e.g., in the
+output of
+[`as_adrf()`](https://ngreifer.github.io/adrftools/reference/as_adrf.md)),
+the bandwidth is half the local distance between grid points, which
+changes smoothly along the grid; this means the produced estimates are
+linear combinations of the grid point estimates.
 
 The effect curve can only be evaluated within the range of the grid
 points, which is set by the `range` argument to

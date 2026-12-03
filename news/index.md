@@ -36,6 +36,20 @@
   for the same seed. See the section *Parallelization with future* in
   [`help("adrf")`](https://ngreifer.github.io/adrftools/reference/adrf.md).
 
+- New function
+  [`as_adrf()`](https://ngreifer.github.io/adrftools/reference/as_adrf.md),
+  which creates an `effect_curve` object from estimates of the ADRF
+  computed elsewhere on a grid of treatment values (e.g., by
+  [`marginaleffects::avg_predictions()`](https://rdrr.io/pkg/marginaleffects/man/predictions.html)
+  or a doubly robust estimator) and their covariance matrix, so that
+  they can be plotted and tested like the output of
+  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md).
+  The grid of treatment values does not have to be equally spaced. A
+  method for the output of
+  [`clarify::sim_adrf()`](https://iqss.github.io/clarify/reference/sim_adrf.html)
+  uses its simulated draws for inference and converts an AMEF from
+  `sim_adrf(contrast = "amef")` into an AMEF curve.
+
 - New [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html)
   method for `effect_curve` objects, which returns the estimates at the
   grid points and the limits of the confidence bands that
@@ -95,6 +109,22 @@
   [`ordinal_weightit()`](https://ngreifer.github.io/WeightIt/reference/ordinal_weightit.html)
   models with `type = "link"`.
 
+- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) and
+  [`shift_curve()`](https://ngreifer.github.io/adrftools/reference/shift_curve.md)
+  are now much faster for models fit with
+  [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html),
+  [`betareg::betareg()`](https://rdrr.io/pkg/betareg/man/betareg.html),
+  [`MASS::polr()`](https://rdrr.io/pkg/MASS/man/polr.html), and
+  [`fixest::feols()`](https://lrberge.github.io/fixest/reference/feols.html),
+  whose standard errors now use analytic rather than numerical
+  derivatives of the predictions (e.g., 7 rather than 77 seconds for a
+  `gam()` model with three smooths), and for Bayesian generalized linear
+  models fit with *rstanarm* or *brms*, whose posterior draws are now
+  computed from the model matrix and the draws of the coefficients. Each
+  is used only when it reproduces the model’s own predictions, and the
+  previous computation is used otherwise. Standard errors can differ
+  from those of the previous version in the sixth significant digit.
+
 - In
   [`summary.effect_curve()`](https://ngreifer.github.io/adrftools/reference/summary.effect_curve.md),
   `method = "imhof"` and `method = "davies"` now use the saddlepoint
@@ -150,8 +180,6 @@
   conditional variance with a warning.
 
 - Error messages now use *arg*, which is a new dependency.
-
-- *fwb* (\>= 1.0.0) is now required for bootstrapping.
 
 - [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) and
   [`shift_curve()`](https://ngreifer.github.io/adrftools/reference/shift_curve.md)

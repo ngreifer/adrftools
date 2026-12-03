@@ -4,6 +4,8 @@
 
 - [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) :
   Estimate an average dose-response function (ADRF)
+- [`as_adrf()`](https://ngreifer.github.io/adrftools/reference/as_adrf.md)
+  : Create an ADRF from estimates on a grid
 
 ## Characterize and test an effect curve
 
