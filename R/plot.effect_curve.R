@@ -358,7 +358,7 @@ plot.effect_curve <- function(x, conf_level = 0.95, simultaneous = TRUE, null = 
     do_transform <- ci.type != "perc" &&
       !all(check_if_zero(.est - .est0))
 
-    t_crit <- vp <- NULL
+    t_crit <- NULL
 
     # Compute CI
     if (conf_level > 0) {
@@ -392,14 +392,9 @@ plot.effect_curve <- function(x, conf_level = 0.95, simultaneous = TRUE, null = 
         }
 
         se <- sqrt(diag(.vcov))
-        zeros <- se < 1e-10
 
         if (simultaneous) {
-          vp <- ss(.vcov, !zeros, !zeros) |>
-            cov2cor() |>
-            .to_psd()
-
-          t_crit <- .mvt_crit(conf_level, vp, df)
+          t_crit <- .sup_t_crit(conf_level, .vcov, df)
         }
         else {
           t_crit <- switch(stat,

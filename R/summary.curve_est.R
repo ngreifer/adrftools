@@ -24,7 +24,7 @@
 #'
 #' ## Simultaneous confidence intervals and tests
 #'
-#' Simultaneous confidence intervals ensure all estimates, not just a given individual point, are contained within their confidence intervals at the given confidence level. These are wider than pointwise intervals to reflect that they are covering multiple estimates, which otherwise would decrease the true coverage rate from that specified. `summary()` uses the "sup-t" simultaneous confidence interval, which is the smallest one-parameter interval that covers all estimates at the desired rate. Simultaneous hypothesis tests are performed by inverting the simultaneous confidence intervals; the p-value for each test is the complement of the smallest confidence level for which a simultaneous confidence interval accounting for the other tests contains the null value. The widths of the confidence intervals and the p-values depend on how many and which estimates are computed. With Wald inference, the simultaneous critical value and p-values are computed from the multivariate t (or normal) distribution of the estimates. With more than 10 estimates, or when the correlation matrix of the estimates is singular (e.g., for estimates at many points along a curve, which are smooth functions of a few model coefficients), the critical value is computed by simulating the maximum of the absolute test statistics from a factor of the correlation matrix, with enough draws that its Monte Carlo standard error is about .001. Otherwise, it is computed using \pkgfun{mvtnorm}{qmvt}, which is more accurate in that case. The p-values are computed by the same simulation when the correlation matrix is singular, with enough draws that the Monte Carlo standard error of each p-value is at most the larger of .0001 and .5% of the p-value, and otherwise using \pkgfun{mvtnorm}{pmvt}. Both use random numbers, so they can differ slightly between calls; use [set.seed()] for reproducible results. With bootstrapping or Bayesian models and `ci.type = "perc"`, the simultaneous intervals are the equal-tailed percentile intervals with the tail probability calibrated so that they jointly contain the desired proportion of the bootstrap or posterior draws, as described by Montiel Olea and Plagborg-Møller (2019).
+#' Simultaneous confidence intervals ensure all estimates, not just a given individual point, are contained within their confidence intervals at the given confidence level. These are wider than pointwise intervals to reflect that they are covering multiple estimates, which otherwise would decrease the true coverage rate from that specified. `summary()` uses the "sup-t" simultaneous confidence interval, which is the smallest one-parameter interval that covers all estimates at the desired rate. Simultaneous hypothesis tests are performed by inverting the simultaneous confidence intervals; the p-value for each test is the complement of the smallest confidence level for which a simultaneous confidence interval accounting for the other tests contains the null value. The widths of the confidence intervals and the p-values depend on how many and which estimates are computed. With Wald inference, the simultaneous critical value and p-values are computed from the multivariate t (or normal) distribution of the estimates by [simultaneous::calibrate_level()] and [simultaneous::simultaneous_p_value()], which allow the correlation matrix of the estimates to be singular, as it is for estimates at many points along a curve (which are smooth functions of a few model coefficients). Unless that matrix has rank 2 or less, they are computed by simulation, with a Monte Carlo standard error of at most about .001 for the critical value, so they can differ slightly between calls; use [set.seed()] for reproducible results. With bootstrapping or Bayesian models and `ci.type = "perc"`, the simultaneous intervals are the equal-tailed percentile intervals with the tail probability calibrated so that they jointly contain the desired proportion of the bootstrap or posterior draws, as described by Montiel Olea and Plagborg-Møller (2019); with Bayesian models, these are computed by [simultaneous::simultaneous_ci()]. See `help("simultaneous_ci", package = "simultaneous")` for details.
 #'
 #' @references
 #' Montiel Olea, J. L., & Plagborg-Møller, M. (2019). Simultaneous confidence bands: Theory, implementation, and an application to SVARs. *Journal of Applied Econometrics*, 34(1), 1–17. \doi{10.1002/jae.2656}
@@ -146,7 +146,7 @@ summary.curve_est <- function(object, conf_level = 0.95, simultaneous = TRUE, nu
     }
 
     se <- sqrt(diag(vcov))
-    zeros <- se < 1e-10
+    zeros <- .zero_se(se)
 
     res_names <- c("std.error"[!do_transform],
                    stat[!anyNA(null)],
@@ -168,7 +168,7 @@ summary.curve_est <- function(object, conf_level = 0.95, simultaneous = TRUE, nu
     res <- make_df(res_names, length(est0))
   }
 
-  t_crit <- vp <- NULL
+  t_crit <- NULL
 
   # Compute p-values
   if (!anyNA(null)) {
@@ -177,21 +177,16 @@ summary.curve_est <- function(object, conf_level = 0.95, simultaneous = TRUE, nu
       res[[stat]][!zeros] <- (est[!zeros] - transform(null)) / se[!zeros]
 
       if (simultaneous) {
-        if (is_null(vp)) {
-          vp <- ss(vcov, !zeros, !zeros) |>
-            cov2cor() |>
-            .to_psd()
-        }
-
-        pvals <- .mvt_p_values(res[[stat]][!zeros], vp, df)
+        res$p.value <- simultaneous::simultaneous_p_value(est, vcov = vcov,
+                                                          null = transform(null),
+                                                          df = df) |>
+          unname()
       }
       else {
-        pvals <- switch(stat,
-                        "z" = 2 * pnorm(-abs(res[[stat]][!zeros])),
-                        "t" = 2 * pt(-abs(res[[stat]][!zeros]), df))
+        res$p.value[!zeros] <- switch(stat,
+                                      "z" = 2 * pnorm(-abs(res[[stat]][!zeros])),
+                                      "t" = 2 * pt(-abs(res[[stat]][!zeros]), df))
       }
-
-      res$p.value[!zeros] <- pvals
     }
     else if (.vcov_type == "bootstrap") {
       s <- summary(.boot,
@@ -217,13 +212,7 @@ summary.curve_est <- function(object, conf_level = 0.95, simultaneous = TRUE, nu
   if (conf_level > 0) {
     if (ci.type == "wald") {
       if (simultaneous) {
-        if (is_null(vp)) {
-          vp <- ss(vcov, !zeros, !zeros) |>
-            cov2cor() |>
-            .to_psd()
-        }
-
-        t_crit <- .mvt_crit(conf_level, vp, df)
+        t_crit <- .sup_t_crit(conf_level, vcov, df)
       }
       else {
         t_crit <- switch(stat,

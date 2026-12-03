@@ -188,7 +188,7 @@ summary.curve_est_contrast <- function(object, conf_level = 0.95, simultaneous =
     vcov <- stats::vcov(object)
 
     se <- sqrt(diag(vcov))
-    zeros <- se < 1e-10
+    zeros <- .zero_se(se)
 
     res_names <- c("std.error",
                    stat[!anyNA(null)],
@@ -208,7 +208,7 @@ summary.curve_est_contrast <- function(object, conf_level = 0.95, simultaneous =
     res <- make_df(res_names, length(est))
   }
 
-  t_crit <- vp <- NULL
+  t_crit <- NULL
 
   # Compute p-values
   if (!anyNA(null)) {
@@ -217,21 +217,16 @@ summary.curve_est_contrast <- function(object, conf_level = 0.95, simultaneous =
       res[[stat]][!zeros] <- (est[!zeros] - null) / se[!zeros]
 
       if (simultaneous) {
-        if (is_null(vp)) {
-          vp <- ss(vcov, !zeros, !zeros) |>
-            cov2cor() |>
-            .to_psd()
-        }
-
-        pvals <- .mvt_p_values(res[[stat]][!zeros], vp, df)
+        res$p.value <- simultaneous::simultaneous_p_value(est, vcov = vcov,
+                                                          null = null,
+                                                          df = df) |>
+          unname()
       }
       else {
-        pvals <- switch(stat,
-                        "z" = 2 * pnorm(-abs(res[[stat]][!zeros])),
-                        "t" = 2 * pt(-abs(res[[stat]][!zeros]), df))
+        res$p.value[!zeros] <- switch(stat,
+                                      "z" = 2 * pnorm(-abs(res[[stat]][!zeros])),
+                                      "t" = 2 * pt(-abs(res[[stat]][!zeros]), df))
       }
-
-      res$p.value[!zeros] <- pvals
     }
     else if (.vcov_type == "bootstrap") {
       s <- summary(.boot,
@@ -257,13 +252,7 @@ summary.curve_est_contrast <- function(object, conf_level = 0.95, simultaneous =
   if (conf_level > 0) {
     if (ci.type == "wald") {
       if (simultaneous) {
-        if (is_null(vp)) {
-          vp <- ss(vcov, !zeros, !zeros) |>
-            cov2cor() |>
-            .to_psd()
-        }
-
-        t_crit <- .mvt_crit(conf_level, vp, df)
+        t_crit <- .sup_t_crit(conf_level, vcov, df)
       }
       else {
         t_crit <- switch(stat,

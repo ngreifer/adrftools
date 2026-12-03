@@ -291,13 +291,25 @@ test_that("non-integer degrees of freedom work with simultaneous inference", {
   a <- adrf(fit, treat = "logBLL", n = 11)
   est <- a(logBLL = c(0, 1, 2))
 
-  # mvtnorm requires integer degrees of freedom, so they are rounded down
+  # Non-integer degrees of freedom are used as they are, giving a critical
+  # value between those of the neighboring integers
+  crit <- vapply(c(10, 10.5, 11), function(df) {
+    set.seed(1)
+    attr(summary(est, df = df, null = 0), "crit")
+  }, numeric(1L))
+
+  expect_true(crit[1L] > crit[2L] && crit[2L] > crit[3L])
+})
+
+test_that("estimates on a very small scale get simultaneous intervals and p-values", {
+  fit <- lm(I(Math * 1e-12) ~ poly(logBLL, 2) + PIR, data = nhanes3lead)
+  a <- adrf(fit, treat = "logBLL", n = 5)
+
   set.seed(1)
-  s1 <- summary(est, df = 10.5, null = 0)
-  set.seed(1)
-  s2 <- summary(est, df = 10, null = 0)
-  expect_equal(s1$conf.low, s2$conf.low, tolerance = 1e-10)
-  expect_equal(s1$p.value, s2$p.value, tolerance = 1e-10)
+  s <- summary(a(logBLL = c(0, 1, 2)), null = 0)
+
+  expect_true(all(is.finite(s$p.value)))
+  expect_true(all(s$conf.high > s$conf.low))
 })
 
 test_that("estimates on a very small scale are printed with enough digits", {

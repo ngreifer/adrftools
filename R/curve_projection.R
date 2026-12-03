@@ -326,7 +326,7 @@ summary.curve_projection <- function(object, conf_level = 0.95, null = 0,
       res <- make_df(res_names, length(.s))
 
       se <- sqrt(diag(.proj_vcov))
-      zeros <- se < 1e-10
+      zeros <- .zero_se(se)
 
       res$std.error <- se
     }

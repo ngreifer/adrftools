@@ -161,15 +161,6 @@ test_that(".sim_p_value() agrees with exact p-values", {
 #   expect_error(adrftools:::simultaneous_conf_level(matrix(1:4, 2), .95), "valid covariance")
 # })
 
-test_that(".to_psd() makes a matrix positive semidefinite", {
-  m <- matrix(c(1, 1, 1, 1), 2)
-  m_psd <- adrftools:::.to_psd(m)
-  expect_true(all(eigen(m_psd, only.values = TRUE)$values > 0))
-
-  pd <- diag(2)
-  expect_identical(adrftools:::.to_psd(pd), pd)
-})
-
 test_that("pool_est() applies Rubin's rules", {
   est <- list(c(1, 2), c(3, 4))
   V <- list(diag(2), 3 * diag(2))
@@ -294,87 +285,6 @@ test_that("process_ci.type() validates the interval type", {
   expect_identical(adrftools:::process_ci.type("bc", "bootstrap", FALSE), "bc")
 })
 
-test_that("simultaneous posterior p-values invert the simultaneous intervals", {
-  set.seed(1)
-  S <- matrix(.7, 5, 5)
-  diag(S) <- 1
-  dr <- mvtnorm::rmvnorm(4000, mean = c(1.6, 1.8, 2, 2.1, 2.6) / 1.2, sigma = S)
-
-  pp <- adrftools:::posterior_p_value(dr, parm = 1:5, null = 0)
-  ps <- adrftools:::posterior_p_value(dr, parm = 1:5, null = 0, simultaneous = TRUE)
-
-  expect_true(all(ps >= pp))
-
-  # The smallest alpha at which the simultaneous band excludes 0, by search
-  alphas <- seq(.0005, .5, by = .0005)
-  lo <- vapply(alphas, function(a) {
-    adrftools:::posterior_ci(dr, parm = 1:5, level = 1 - a, simultaneous = TRUE)[, 1]
-  }, numeric(5L))
-  inverted <- vapply(1:5, function(j) min(alphas[lo[j, ] > 0]), numeric(1L))
-
-  expect_equal(ps, inverted, tolerance = .005)
-})
-
-test_that("posterior p-values invert the intervals and skip estimates with no variance", {
-  # The pointwise p-value is the smallest alpha at which the type 7 percentile
-  # interval excludes the null
-  dr <- matrix(as.numeric(1:100), ncol = 1L)
-  p <- adrftools:::posterior_p_value(dr, null = 3.2)
-  ci_in <- adrftools:::posterior_ci(dr, level = 1 - p * 1.0001)
-  ci_out <- adrftools:::posterior_ci(dr, level = 1 - p * .9999)
-  expect_true(ci_out[1L] <= 3.2 && ci_in[1L] > 3.2)
-
-  # A column with no variance gets NA and does not affect the others
-  set.seed(1)
-  D <- cbind(rnorm(200), rnorm(200, 1), 0)
-  pp <- adrftools:::posterior_p_value(D, null = 0)
-  ps <- adrftools:::posterior_p_value(D, null = 0, simultaneous = TRUE)
-
-  expect_true(is.na(pp[3L]) && is.na(ps[3L]))
-  expect_equal(ps[1:2], adrftools:::posterior_p_value(D[, 1:2], null = 0, simultaneous = TRUE))
-  expect_true(all(pp[1:2] <= 1 & ps[1:2] >= pp[1:2]))
-})
-
-test_that("simultaneous posterior intervals follow Montiel Olea and Plagborg-Moller's Algorithm 2", {
-  set.seed(1)
-  S <- matrix(.95, 11, 11)
-  diag(S) <- 1
-
-  covers <- function(x, ci) {
-    rowSums(x >= rep(ci[, 1], each = nrow(x)) & x <= rep(ci[, 2], each = nrow(x))) == ncol(x)
-  }
-
-  # The largest tail probability whose equal-tailed intervals contain at least
-  # 90% of the draws, found by bisection as in the paper
-  bisect <- function(dr, level) {
-    covg <- function(z) {
-      q <- apply(dr, 2L, quantile, probs = c(z, 1 - z), type = 7)
-      mean(covers(dr, t(q)))
-    }
-
-    lo <- 0
-    hi <- (1 - level) / 2
-    for (i in 1:60) {
-      mid <- (lo + hi) / 2
-      if (covg(mid) >= level) lo <- mid else hi <- mid
-    }
-
-    t(apply(dr, 2L, quantile, probs = c(lo, 1 - lo), type = 7))
-  }
-
-  for (R in c(100, 4000)) {
-    dr <- mvtnorm::rmvnorm(R, sigma = S)
-    ci <- adrftools:::posterior_ci(dr, level = .9, simultaneous = TRUE)
-
-    expect_identical(dim(ci), c(11L, 2L))
-    expect_equal(unname(ci), unname(bisect(dr, .9)), tolerance = 1e-8)
-    expect_gte(mean(covers(dr, ci)), .9)
-  }
-
-  ci_p <- adrftools:::posterior_ci(dr, level = .9)
-  expect_true(all(ci[, 2] - ci[, 1] > ci_p[, 2] - ci_p[, 1]))
-})
-
 test_that("process_family() rebuilds link functions from the link name", {
   fam <- structure(list(family = "custom", link = "logit"), class = "family")
   local_mocked_bindings(get_family = function(...) fam, .package = "insight")
@@ -389,126 +299,6 @@ test_that("process_family() rebuilds link functions from the link name", {
   expect_identical(f2$link, "identity")
 })
 
-test_that("simultaneous Wald critical values and p-values are accurate and consistent", {
-  # With independent estimates, the exact values follow from the Sidak formula
-  k <- 5
-  crit_exact <- qnorm((1 + .95^(1 / k)) / 2)
-
-  set.seed(1)
-  expect_equal(adrftools:::.mvt_crit(.95, diag(k)), crit_exact, tolerance = 1e-3,
-               ignore_attr = TRUE)
-
-  z <- c(-2.5, 1, 2.5, 3, 6)
-  p_exact <- 1 - (1 - 2 * pnorm(-abs(z)))^k
-
-  set.seed(1)
-  p <- adrftools:::.mvt_p_values(z, diag(k))
-  expect_equal(p, p_exact, tolerance = 1e-4)
-
-  # Equal |z| give equal p-values, which decrease in |z|
-  expect_identical(p[1L], p[3L])
-  expect_true(all(diff(p[order(abs(z))]) <= 0))
-
-  # Far from the null, the Bonferroni bound is used, which is within 1e-4
-  expect_equal(p[5L], k * 2 * pnorm(-6))
-
-  # One estimate gives the pointwise p-value
-  expect_equal(adrftools:::.mvt_p_values(2, matrix(1), df = 10), 2 * pt(-2, 10))
-
-  # The p-value at the critical value is 1 - conf_level
-  R <- matrix(.6, 4, 4)
-  diag(R) <- 1
-  set.seed(2)
-  cr <- adrftools:::.mvt_crit(.9, R, df = 30)
-  set.seed(3)
-  expect_equal(adrftools:::.mvt_p_values(cr, R, df = 30), .1, tolerance = 2e-3)
-})
-
-test_that("simulated simultaneous critical values match exact values for full and low rank correlations", {
-  # 50 equicorrelated estimates: Z_j = sqrt(rho) W + sqrt(1 - rho) e_j, so the
-  # probability that all |Z_j| <= c is a one-dimensional integral
-  k <- 50
-  rho <- .5
-  R <- matrix(rho, k, k)
-  diag(R) <- 1
-
-  p_all_within <- function(c) {
-    stats::integrate(function(w) {
-      (pnorm((c - sqrt(rho) * w) / sqrt(1 - rho)) -
-         pnorm((-c - sqrt(rho) * w) / sqrt(1 - rho)))^k * dnorm(w)
-    }, -Inf, Inf, rel.tol = 1e-10)$value
-  }
-
-  crit_exact <- uniroot(function(c) p_all_within(c) - .95, c(2, 4), tol = 1e-10)$root
-
-  # The Monte Carlo standard error of the simulated value is at most .001
-  set.seed(1)
-  expect_lt(abs(adrftools:::.mvt_crit(.95, R) - crit_exact), .004)
-
-  # 100 estimates in two blocks of 50 identical ones, with correlation .7
-  # between the blocks: the correlation matrix has rank 2, and the maximum is
-  # that of a bivariate normal pair
-  R2 <- matrix(c(1, .7, .7, 1), 2, 2)
-  R_block <- kronecker(R2, matrix(1, 50, 50))
-
-  crit_exact2 <- mvtnorm::qmvnorm(.95, tail = "both.tails", corr = R2,
-                                  abseps = 1e-8)$quantile
-
-  set.seed(2)
-  expect_lt(abs(adrftools:::.mvt_crit(.95, adrftools:::.to_psd(R_block)) - crit_exact2), .004)
-
-  # With finite degrees of freedom, the critical value is larger
-  set.seed(2)
-  expect_gt(adrftools:::.mvt_crit(.95, adrftools:::.to_psd(R_block), df = 20),
-            crit_exact2)
-
-  # The critical value lies between the pointwise and Bonferroni values
-  set.seed(3)
-  cr <- adrftools:::.mvt_crit(.9, R)
-  expect_gt(cr, qnorm(.95))
-  expect_lt(cr, qnorm(1 - .1 / (2 * k)))
-})
-
-test_that("simulated simultaneous p-values match exact values for a singular correlation matrix", {
-  # 100 estimates in two blocks of 50 identical ones, with correlation .7
-  # between the blocks: the correlation matrix has rank 2, so the p-values are
-  # simulated, and the maximum is that of a bivariate normal pair
-  R2 <- matrix(c(1, .7, .7, 1), 2, 2)
-  R_block <- adrftools:::.to_psd(kronecker(R2, matrix(1, 50, 50)))
-
-  z <- c(-1.5, 2, 2.4, -2.4, 3)
-  p_exact <- vapply(abs(z), function(.z) {
-    1 - mvtnorm::pmvnorm(lower = c(-.z, -.z), upper = c(.z, .z), corr = R2,
-                         algorithm = mvtnorm::Miwa(steps = 512))
-  }, numeric(1L))
-
-  set.seed(4)
-  p <- adrftools:::.mvt_p_values(z, R_block)
-
-  # Within 4 times the target Monte Carlo standard error of each p-value
-  expect_true(all(abs(p - p_exact) <= 4 * pmax(1e-4, .005 * p_exact)))
-
-  # Equal |z| give equal p-values, which decrease in |z|
-  expect_identical(p[3L], p[4L])
-  expect_true(all(diff(p[order(abs(z))]) <= 0))
-
-  # The p-value at the simulated critical value is close to 1 - conf_level
-  set.seed(5)
-  cr <- adrftools:::.mvt_crit(.95, R_block, df = 20)
-  set.seed(6)
-  expect_equal(adrftools:::.mvt_p_values(cr, R_block, df = 20), .05, tolerance = .02)
-})
-
-test_that("the factor of a correlation matrix drops the ridge of .to_psd() and has unit rows", {
-  R_block <- kronecker(matrix(c(1, .7, .7, 1), 2, 2), matrix(1, 10, 10))
-
-  L <- adrftools:::.corr_factor(adrftools:::.to_psd(R_block))
-
-  expect_identical(ncol(L), 2L)
-  expect_equal(rowSums(L^2), rep(1, 20), tolerance = 1e-12)
-  expect_equal(tcrossprod(L), R_block, tolerance = 1e-5, ignore_attr = TRUE)
-})
-
 test_that("summary() intervals and plot() bands use the same simultaneous critical value", {
   fit <- lm(Math ~ poly(logBLL, 3) + Male + PIR, data = nhanes3lead)
   a <- adrf(fit, treat = "logBLL", n = 21)
@@ -520,4 +310,45 @@ test_that("summary() intervals and plot() bands use the same simultaneous critic
 
   expect_equal(rb$ymin, s$conf.low, tolerance = 1e-12)
   expect_equal(rb$ymax, s$conf.high, tolerance = 1e-12)
+})
+
+test_that("simultaneous Wald inference uses the sup-t critical value and p-values from simultaneous", {
+  fit <- lm(Math ~ poly(logBLL, 3) + Male + PIR, data = nhanes3lead)
+  a <- adrf(fit, treat = "logBLL", n = 21)
+  est <- a(logBLL = get_values(a))
+  V <- vcov(est)
+
+  set.seed(10)
+  s <- summary(est, df = 30.5)
+  set.seed(10)
+  crit <- simultaneous::calibrate_level(.95, vcov = V, df = 30.5)
+
+  expect_equal(attr(s, "crit"), attr(crit, "crit"), ignore_attr = TRUE)
+
+  set.seed(11)
+  s <- summary(est, null = 50, conf_level = 0)
+  set.seed(11)
+  p <- simultaneous::simultaneous_p_value(coef(est), vcov = V, null = 50)
+
+  expect_equal(s$p.value, unname(p))
+})
+
+test_that("posterior inference uses the percentile intervals and p-values from simultaneous", {
+  set.seed(1)
+  dr <- matrix(rnorm(3000), ncol = 3L) %*% chol(matrix(c(1, .8, .6, .8, 1, .8, .6, .8, 1), 3))
+  dr[, 3L] <- 0
+
+  for (sim in c(TRUE, FALSE)) {
+    expect_equal(adrftools:::posterior_ci(dr, parm = 1:2, level = .9, simultaneous = sim),
+                 simultaneous::simultaneous_ci(draws = dr[, 1:2], conf_level = .9,
+                                               simultaneous = sim),
+                 ignore_attr = TRUE)
+
+    p <- adrftools:::posterior_p_value(dr, null = .5, simultaneous = sim)
+
+    expect_equal(p, simultaneous::simultaneous_p_value(draws = dr, null = .5,
+                                                       simultaneous = sim),
+                 ignore_attr = TRUE)
+    expect_true(is.na(p[3L]))
+  }
 })

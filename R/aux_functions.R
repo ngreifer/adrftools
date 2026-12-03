@@ -2405,35 +2405,6 @@ add_est_labels <- function(res, .contrast, .by_grid, .values = NULL, est_name = 
   res
 }
 
-# Prepares the correlation matrix `m` of a set of estimates for
-# mvtnorm::qmvt() and pmvt(). A matrix of full rank is returned unchanged. The
-# correlation matrix of estimates along an effect curve often has low rank
-# (e.g., rank 3 for the AMEF of a cubic polynomial), and qmvt() and pmvt() fail
-# on such a matrix or on one nudged only slightly away from singularity. In
-# that case, the matrix is rebuilt from its eigenvectors with eigenvalues
-# above `rel_tol` times the largest, rescaled to have a unit diagonal, and
-# combined with the identity matrix with weight `ridge`. With this
-# regularization, critical values agree with those simulated from the
-# low-rank factor to within Monte Carlo error.
-.to_psd <- function(m, rel_tol = 1e-8, ridge = 1e-6) {
-  es <- eigen(m, symmetric = TRUE)
-  esv <- es$values
-
-  keep <- esv > rel_tol * max(esv)
-
-  if (all(keep)) {
-    return(m)
-  }
-
-  L <- es$vectors[, keep, drop = FALSE] %*% diag(sqrt(esv[keep]), sum(keep))
-
-  out <- (1 - ridge) * stats::cov2cor(tcrossprod(L)) + ridge * diag(fnrow(m))
-
-  dimnames(out) <- dimnames(m)
-
-  out
-}
-
 .is_pure_adrf <- function(x) {
   inherits(x, "effect_curve") &&
     inherits(x, "adrf_curve") &&

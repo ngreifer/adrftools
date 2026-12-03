@@ -305,7 +305,7 @@ test_that("simultaneous bands work for highly correlated estimates", {
   expect_s3_class(plot(d), "ggplot")
 
   # A correlation matrix of rank 1 gives the univariate critical value
-  expect_equal(adrftools:::.mvt_crit(.95, adrftools:::.to_psd(matrix(1, 5, 5)), df = 30),
+  expect_equal(adrftools:::.sup_t_crit(.95, matrix(1, 5, 5), df = 30),
                qt(.975, 30), tolerance = 1e-3)
 })
 
