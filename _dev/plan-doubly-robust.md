@@ -41,6 +41,8 @@ The treatment-side inputs fall into two tiers. **Tier 1** is one number per unit
 
 ### The Constructor
 
+*Implemented 2026-12-02 as the generic `as_adrf()` with a default method taking estimates, treatment values, and a covariance matrix (plus `treat`, `by`, `family`, `response`, `df`); influence values, the observed treatment, posterior draws, and a `label` were left out. See `?as_adrf`.*
+
 An exported function (name open; `as_adrf()` for now) builds an ADRF `effect_curve` from estimates on a grid:
 
 ```r

@@ -466,7 +466,8 @@ plot.effect_curve <- function(x, conf_level = 0.95, simultaneous = TRUE, null = 
 }
 
 .get_y_axis <- function(x) {
-  .response <- .attr(x, ".response")
+  # Effect curves from as_adrf() can have no response
+  .response <- .attr(x, ".response") %or% "Y"
   .treat <- .attr(x, ".treat")
   .reference <- .attr(x, ".reference")
   .contrast <- .attr(x, ".contrast")

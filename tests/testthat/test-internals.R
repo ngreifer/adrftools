@@ -36,23 +36,51 @@ test_that("get_kernel_w() handles grid points and extrapolation", {
 test_that("process_bw() handles grids, strings, functions, and numbers", {
   v <- seq(0, 1, length.out = 11)
 
-  expect_equal(adrftools:::process_bw(NULL, v), .05)
-  expect_equal(adrftools:::process_bw(NULL, v, constant = 1), .1)
+  # On an equally spaced grid, the bandwidth is a constant times the spacing
+  expect_equal(adrftools:::process_bw(NULL, v), rep(.05, 11))
+  expect_equal(adrftools:::process_bw(NULL, v, constant = 1), rep(.1, 11))
+  expect_equal(adrftools:::process_bw(NULL, v, x = c(.03, .51)), c(.05, .05))
+
+  # On an unequally spaced grid, it follows the local spacing: the average of
+  # the adjacent gaps at grid points, interpolated linearly between them
+  v_irr <- c(0, .1, .3, .7, 1.5)
+  expect_equal(adrftools:::process_bw(NULL, v_irr, constant = 1),
+               c(.1, .15, .3, .6, .8))
+  expect_equal(adrftools:::process_bw(NULL, v_irr, constant = 1,
+                                      x = c(-1, .05, .5, 2)),
+               c(.1, .125, .45, .8))
 
   set.seed(1)
-  v_irr <- sort(runif(20))
-  expect_equal(adrftools:::process_bw(NULL, v_irr), adrftools:::bw.nrd(v_irr))
-
-  # A mostly regular grid uses the modal spacing
-  v_mostly <- c(seq(0, 1, by = .1), 1.05)
-  expect_equal(adrftools:::process_bw(NULL, v_mostly), .05)
-
-  expect_equal(adrftools:::process_bw("nrd0", v_irr), bw.nrd0(v_irr))
-  expect_equal(adrftools:::process_bw(bw.SJ, v_irr), bw.SJ(v_irr))
+  v_rand <- sort(runif(20))
+  expect_equal(adrftools:::process_bw("nrd0", v_rand), bw.nrd0(v_rand))
+  expect_equal(adrftools:::process_bw(bw.SJ, v_rand), bw.SJ(v_rand))
   expect_equal(adrftools:::process_bw(.3, v), .3)
 
   expect_error(adrftools:::process_bw(-1, v))
   expect_error(adrftools:::process_bw(TRUE, v), "string, function, or number")
+  expect_error(adrftools:::process_bw(NULL, v, constant = 0))
+})
+
+test_that("interpolation on an unequally spaced grid is accurate and smooth", {
+  f <- function(a) sin(2 * a) + a^2 / 3
+  fp <- function(a) 2 * cos(2 * a) + 2 * a / 3
+
+  # Dense near 0 and sparse near 3, with the widest gap 75 times the narrowest
+  v <- sort(c(0, 3, qbeta(seq(.01, .99, length.out = 49), .7, 1.5) * 3))
+  x <- seq(.05, 2.95, length.out = 400)
+
+  W <- adrftools:::get_locpoly_w(x, v)
+  expect_lt(max(abs(drop(W %*% f(v)) - f(x))), 1e-3)
+
+  # The bandwidth changes smoothly, so central differences give the derivative
+  eps <- 1e-5
+  d <- drop((adrftools:::get_locpoly_w(x + eps, v) -
+               adrftools:::get_locpoly_w(x - eps, v)) %*% f(v)) / (2 * eps)
+  expect_lt(max(abs(d - fp(x))), 2e-2)
+
+  # Cubic polynomials are reproduced exactly
+  expect_equal(drop(W %*% (1 + v - v^2 + v^3)), 1 + x - x^2 + x^3,
+               tolerance = 1e-8)
 })
 
 test_that("get_locpoly_w() reproduces polynomials up to degree p", {

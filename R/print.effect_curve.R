@@ -66,7 +66,14 @@ print.effect_curve <- function(x, ...) {
 }
 
 .print_response <- function(x) {
-  cli::format_inline(' - response: {(.attr(x, ".response"))}') |>
+  .response <- .attr(x, ".response")
+
+  # Effect curves from as_adrf() can have no response
+  if (is_null(.response)) {
+    return(invisible(NULL))
+  }
+
+  cli::format_inline(' - response: {(.response)}') |>
     cli::cat_line()
 }
 

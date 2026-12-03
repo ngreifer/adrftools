@@ -22,6 +22,7 @@ Imports:
     stats,
     utils
 Suggests:
+    clarify,
     CompQuadForm (>= 1.4.4),
     fwb (>= 1.0.0),
     future,

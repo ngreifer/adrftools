@@ -2045,36 +2045,35 @@ check_effect_curve <- function(x, amef_ok = TRUE, reference_ok = TRUE,
   }
 }
 
-process_bw <- function(bw, v, constant = .5) {
+# The bandwidth for interpolating at each value in `x` from the grid `v`. By
+# default, it is `constant` times the local spacing of the grid, which is the
+# average of the two gaps adjacent to each grid point (the one gap at either
+# end), interpolated linearly between grid points. On an equally spaced grid
+# this is `constant` times the spacing everywhere. The bandwidth varies
+# smoothly with `x` so that numerical derivatives of the interpolated curve
+# (e.g., in amef()) do not cross a jump in the bandwidth at a grid point. A
+# string, function, or number gives a single bandwidth for all of `x`.
+process_bw <- function(bw, v, constant = .5, x = v) {
   if (is_null(bw)) {
-    spacing <- NULL
-    diff_v <- diff1(v)
-
-    # Spacings are compared relative to the largest one, so that the check does
-    # not depend on the scale of the treatment
-    max_diff <- max(abs(diff_v))
-    tol <- sqrt(.Machine$double.eps)
-
-    if (max_diff > 0 && all(abs(diff_v - mean(diff_v)) <= tol * max_diff)) {
-      spacing <- mean(diff_v)
-    }
-    else if (max_diff > 0) {
-      spacing_table <- table(round(diff_v / max_diff, 8L))
-
-      spacing <- as.numeric(names(spacing_table)[which.max(spacing_table)]) * max_diff
-
-      if (mean(abs(diff_v - spacing) <= tol * max_diff) < .7) {
-        spacing <- NULL
-      }
-    }
-
-    if (is_null(spacing)) {
-      return(bw.nrd(v))
-    }
-
     arg::arg_number(constant)
+    arg::arg_gt(constant, 0)
 
-    return(constant * spacing)
+    v <- funique(v) |>
+      sort.int()
+
+    n <- length(v)
+
+    if (n < 2L) {
+      arg::err("at least two grid points are required for interpolation")
+    }
+
+    gaps <- diff1(v)
+
+    h <- c(gaps[1L], (gaps[-1L] + gaps[-(n - 1L)]) / 2, gaps[n - 1L])
+
+    h_x <- stats::approx(v, h, xout = x, rule = 2L)[["y"]]
+
+    return(constant * h_x)
   }
 
   if (is.character(bw)) {
@@ -2537,8 +2536,8 @@ make_rmvt <- function(mu, Sigma, df = Inf, tol = 1e-7) {
 #' @param x the predictor values to impute
 #' @param v the values on the existing grid
 #' @param kernel the name of kernel; `"gaussian"`, `"epanechnikov"`, or `"triangular"`
-#' @param constant when `bw` is `NULL` and `v` is on a regularly spaced grid, `constant` times the spacing is used as the bandwidth.
-#' @param bw the bandwidth (function or value) to use. If `NULL` and the grid of `v` is not regularly spaced, `bw.nrd()` is used.
+#' @param constant when `bw` is `NULL`, `constant` times the local spacing of the grid is used as the bandwidth (see `process_bw()`).
+#' @param bw the bandwidth (function or value) to use. If `NULL`, the bandwidth follows the local spacing of the grid.
 #' @param ... ignored.
 get_kernel_w <- function(x, v = x, kernel = "gaussian", constant = .5, bw = NULL, ...) {
 
@@ -2555,34 +2554,30 @@ get_kernel_w <- function(x, v = x, kernel = "gaussian", constant = .5, bw = NULL
     return(w / rowSums(w))
   }
 
-  bw <- process_bw(bw, v, constant)
+  bw <- process_bw(bw, v, constant, x = x)
 
   kernel <- arg::match_arg(kernel, c("gaussian", "epanechnikov",
                                      "triangular"))
 
-  # Kernels are evaluated on standardized distances, and the normalizing
-  # constants are omitted because each row is normalized below, so the weights
-  # do not depend on the scale of the treatment
-  k <- switch(kernel,
-              gaussian = function(a, b) {
-                dnorm((a - b) / bw)
+  # Distances standardized by the bandwidth for each row of `x` (dividing the
+  # matrix recycles `bw` down its columns)
+  z <- abs(outer(x, v, "-")) / bw
+
+  # The normalizing constants of the kernels are omitted because each row is
+  # normalized below, so the weights do not depend on the scale of the
+  # treatment
+  w <- switch(kernel,
+              gaussian = dnorm(z),
+              epanechnikov = {
+                z <- z / sqrt(5)
+                (z < 1) * .75 * (1 - z^2)
               },
-              epanechnikov = function(a, b) {
-                az <- abs(a - b) / (bw * sqrt(5))
-                o <- alloc(0, length(az))
-                in_window <- az < 1
-                o[in_window] <- .75 * (1 - az[in_window]^2)
-                o
-              },
-              triangular = function(a, b) {
-                az <- abs(a - b) / (bw * sqrt(6))
-                o <- alloc(0, length(az))
-                in_window <- az < 1
-                o[in_window] <- 1 - az[in_window]
-                o
+              triangular = {
+                z <- z / sqrt(6)
+                (z < 1) * (1 - z)
               })
 
-  w <- outer(x, v, k)
+  w <- matrix(w, nrow = length(x))
 
   rs <- rowSums(w)
 
@@ -2818,7 +2813,8 @@ process_integrate <- function(integrate, x) {
     }
 
     if (is_null(.attr(x, ".treat_density"))) {
-      arg::err("{.code integrate = \"empirical\"} requires the distribution of the treatment, which is stored by {.fun adrf} in versions of {.pkg adrftools} after 0.1.0; rerun {.fun adrf} to use it")
+      arg::err(c("{.code integrate = \"empirical\"} requires the distribution of the treatment, which is not stored in this effect curve.",
+                 i = "It is stored by {.fun adrf} in versions of {.pkg adrftools} after 0.1.0, but not by {.fun as_adrf}; rerun {.fun adrf} to use it."))
     }
   }
 
