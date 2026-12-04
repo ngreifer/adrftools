@@ -102,11 +102,13 @@
 
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
-<dd><p>optional; a family object (e.g., <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial()</a></code>), a family function, or the name of one (e.g., <code>"binomial"</code>), describing the scale of the estimates. When supplied, <code>transform = TRUE</code> in <code><a href="summary.effect_curve.html">summary.effect_curve()</a></code>, <code><a href="plot.effect_curve.html">plot.effect_curve()</a></code>, and <code><a href="summary.curve_est.html">summary.curve_est()</a></code> computes intervals and performs tests on the scale of the family's link (e.g., the logit scale for probabilities with <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial()</a></code>). Default is to use the identity link. Only used when the result is an ADRF.</p></dd>
+<dd><p>optional; a family object (e.g., <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial()</a></code>), a family function, or the name of one (e.g., <code>"binomial"</code>), describing the scale of the estimates. When supplied, <code>transform = TRUE</code> in <code><a href="summary.effect_curve.html">summary.effect_curve()</a></code>, <code><a href="plot.effect_curve.html">plot.effect_curve()</a></code>, and <code><a href="summary.curve_est.html">summary.curve_est()</a></code> computes intervals and performs tests on the scale of the family's link (e.g., the logit scale for probabilities with <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial()</a></code>). Default is to use the identity link, except for the <code>clarify_adrf</code> method, for which the default is the family of the model when <code><a href="https://iqss.github.io/clarify/reference/sim_adrf.html" class="external-link">clarify::sim_adrf()</a></code>
+ stored it and the estimates are on the scale of the outcome. Only used when the result is an ADRF.</p></dd>
 
 
 <dt id="arg-response">response<a class="anchor" aria-label="anchor" href="#arg-response"></a></dt>
-<dd><p>optional; a string containing the name of the outcome, which is used in printed output and in the axis label of the plot.</p></dd>
+<dd><p>optional; a string containing the name of the outcome, which is used in printed output and in the axis label of the plot. For the <code>clarify_adrf</code> method, the default is the name of the outcome when <code><a href="https://iqss.github.io/clarify/reference/sim_adrf.html" class="external-link">clarify::sim_adrf()</a></code>
+ stored it.</p></dd>
 
 
 <dt id="arg-df">df<a class="anchor" aria-label="anchor" href="#arg-df"></a></dt>
@@ -129,8 +131,11 @@
 . The estimates are those computed from the original model coefficients, as in <code><a href="https://iqss.github.io/clarify/reference/summary.clarify_est.html" class="external-link">clarify::summary.clarify_est()</a></code>
 , and the simulated draws are treated as draws from a (quasi-Bayesian) posterior, so intervals and p-values are computed from them as for Bayesian models in <code><a href="adrf.html">adrf()</a></code> and are labeled "posterior" in printed output. When <code><a href="https://iqss.github.io/clarify/reference/sim_adrf.html" class="external-link">clarify::sim_adrf()</a></code>
  was called with <code>contrast = "amef"</code>, the result is an AMEF rather than an ADRF; its estimates are the derivatives of the average predictions computed by <em>clarify</em>, which are more accurate than those <code><a href="amef.html">amef()</a></code> computes from an interpolated ADRF, especially on the coarse grid <code><a href="https://iqss.github.io/clarify/reference/sim_adrf.html" class="external-link">clarify::sim_adrf()</a></code>
- uses by default (21 points). Calling <code><a href="amef.html">amef()</a></code> on it is not allowed, because it is already a derivative. Output computed with <code>by</code> cannot be converted, because <em>clarify</em> does not store the subgroups in a form that can be recovered reliably; instead, compute the ADRF in each subgroup separately using the <code>subset</code> argument of <code><a href="https://iqss.github.io/clarify/reference/sim_adrf.html" class="external-link">clarify::sim_adrf()</a></code>
-.</p>
+ uses by default (21 points). Calling <code><a href="amef.html">amef()</a></code> on it is not allowed, because it is already a derivative.</p>
+<p>Versions of <em>clarify</em> after 0.2.3 also store the subgroups defined by the <code>by</code> argument of <code><a href="https://iqss.github.io/clarify/reference/sim_adrf.html" class="external-link">clarify::sim_adrf()</a></code>
+, the name of the outcome, and the family of the model. When <code>by</code> was supplied, the result has an effect curve for each subgroup, as with the <code>by</code> argument of <code><a href="adrf.html">adrf()</a></code>, so the curves can be compared using <code><a href="curve_contrast.html">curve_contrast()</a></code>. The family is used for <code>transform = TRUE</code> in <code><a href="summary.effect_curve.html">summary.effect_curve()</a></code>, <code><a href="plot.effect_curve.html">plot.effect_curve()</a></code>, and <code><a href="summary.curve_est.html">summary.curve_est()</a></code> when the estimates are on the scale of the outcome (i.e., <code>type</code> was not supplied to <code><a href="https://iqss.github.io/clarify/reference/sim_adrf.html" class="external-link">clarify::sim_adrf()</a></code>
+ or was <code>"response"</code>), as it is for the output of <code><a href="adrf.html">adrf()</a></code>. Output computed with <code>by</code> by earlier versions of <em>clarify</em> cannot be converted, because they store the subgroups only in the labels of the estimates, from which they cannot be recovered reliably; update <em>clarify</em>, or compute the ADRF in each subgroup separately using the <code>subset</code> argument of <code><a href="https://iqss.github.io/clarify/reference/sim_adrf.html" class="external-link">clarify::sim_adrf()</a></code>
+. The outcome and family are not available from earlier versions, so they must be supplied to <code>response</code> and <code>family</code> if needed.</p>
 </div>
 
     </div>
@@ -200,7 +205,7 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span>  logBLL Estimate Std. Error       z P-value  CI Low CI High</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       0  -0.2467     0.4057 -0.6081  0.8675 -1.1964  0.7029</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       1  -0.7282     0.2657 -2.7407  0.0167 -1.3501 -0.1063</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       2  -1.0602     0.6315 -1.6789  0.2169 -2.5382  0.4178</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       2  -1.0602     0.6315 -1.6789  0.2169 -2.5381  0.4178</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ───────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-style: italic;">Inference: user-supplied, simultaneous</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-style: italic;">Confidence level: 95% (z* = 2.34)</span></span>

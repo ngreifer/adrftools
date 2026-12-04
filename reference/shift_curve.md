@@ -349,7 +349,7 @@ reference_curve(sc, reference = 0)(shift = c(-.3, .3)) |>
 #>              Shift Curve Reference Estimates
 #> ─────────────────────────────────────────────────────────
 #>  shift Estimate Std. Error      t P-value  CI Low CI High
-#>   -0.3   0.1285     0.1256  1.023  0.4408 -0.1441  0.4011
+#>   -0.3   0.1285     0.1256  1.023  0.4408 -0.1441  0.4010
 #>    0.3  -0.1868     0.0499 -3.744  0.0003 -0.2951 -0.0785
 #> ─────────────────────────────────────────────────────────
 #> Inference: unconditional, simultaneous

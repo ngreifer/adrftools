@@ -161,22 +161,18 @@ intervals; the p-value for each test is the complement of the smallest
 confidence level for which a simultaneous confidence interval accounting
 for the other tests contains the null value. The widths of the
 confidence intervals and the p-values depend on how many and which
-estimates are computed. With Wald inference, the simultaneous critical
-value and p-values are computed from the multivariate t (or normal)
-distribution of the estimates. With more than 10 estimates, or when the
-correlation matrix of the estimates is singular (e.g., for estimates at
-many points along a curve, which are smooth functions of a few model
-coefficients), the critical value is computed by simulating the maximum
-of the absolute test statistics from a factor of the correlation matrix,
-with enough draws that its Monte Carlo standard error is about .001.
-Otherwise, it is computed using
-[`mvtnorm::qmvt()`](https://rdrr.io/pkg/mvtnorm/man/qmvt.html) , which
-is more accurate in that case. The p-values are computed by the same
-simulation when the correlation matrix is singular, with enough draws
-that the Monte Carlo standard error of each p-value is at most the
-larger of .0001 and .5% of the p-value, and otherwise using
-[`mvtnorm::pmvt()`](https://rdrr.io/pkg/mvtnorm/man/pmvt.html) . Both
-use random numbers, so they can differ slightly between calls; use
+estimates are computed. The simultaneous intervals and p-values are
+computed using code from the
+[*simultaneous*](https://github.com/ngreifer/simultaneous) package,
+which is included in *adrftools* until *simultaneous* is available on
+CRAN. With Wald inference, the simultaneous critical value and p-values
+are computed from the multivariate t (or normal) distribution of the
+estimates in a way that allows the correlation matrix of the estimates
+to be singular, as it is for estimates at many points along a curve
+(which are smooth functions of a few model coefficients). Unless that
+matrix has rank 2 or less, these are computed by simulation, with a
+Monte Carlo standard error of at most about .001 for the critical value,
+so they can differ slightly between calls; use
 [`set.seed()`](https://rdrr.io/r/base/Random.html) for reproducible
 results. With bootstrapping or Bayesian models and `ci.type = "perc"`,
 the simultaneous intervals are the equal-tailed percentile intervals
@@ -227,8 +223,8 @@ adrf1(logBLL = c(0, 1, 2)) |>
 #> ───────────────────────────────
 #>  logBLL Estimate CI Low CI High
 #>       0   0.2274 0.1858  0.2752
-#>       1   0.1925 0.1669  0.2210
-#>       2   0.0739 0.0377  0.1399
+#>       1   0.1925 0.1668  0.2210
+#>       2   0.0739 0.0376  0.1399
 #> ───────────────────────────────
 #> Inference: unconditional, simultaneous
 #> Confidence level: 95% (z* = 2.386)
@@ -254,7 +250,7 @@ adrf1(logBLL = c(0, 1, 2)) |>
 #>               ADRF Estimates
 #> ──────────────────────────────────────────
 #>  logBLL Estimate Std. Error CI Low CI High
-#>       0   0.2274     0.0187 0.1827  0.2721
+#>       0   0.2274     0.0187 0.1827  0.2722
 #>       1   0.1925     0.0113 0.1654  0.2196
 #>       2   0.0739     0.0204 0.0251  0.1226
 #> ──────────────────────────────────────────
@@ -271,7 +267,7 @@ adrf1(logBLL = c(0, 1, 2)) |>
 #>  logBLL Estimate      z  P-value CI Low CI High
 #>       0   0.2274  9.138 < 0.0001 0.1858  0.2752
 #>       1   0.1925 10.457 < 0.0001 0.1669  0.2210
-#>       2   0.0739 -1.109   0.6029 0.0377  0.1399
+#>       2   0.0739 -1.109   0.6029 0.0376  0.1399
 #> ───────────────────────────────────────────────
 #> Inference: unconditional, simultaneous
 #> Confidence level: 95% (z* = 2.386)

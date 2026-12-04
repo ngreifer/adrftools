@@ -91,12 +91,19 @@ as_adrf(x, family = NULL, response = NULL, ...)
   computes intervals and performs tests on the scale of the family's
   link (e.g., the logit scale for probabilities with
   [`binomial()`](https://rdrr.io/r/stats/family.html)). Default is to
-  use the identity link. Only used when the result is an ADRF.
+  use the identity link, except for the `clarify_adrf` method, for which
+  the default is the family of the model when
+  [`clarify::sim_adrf()`](https://iqss.github.io/clarify/reference/sim_adrf.html)
+  stored it and the estimates are on the scale of the outcome. Only used
+  when the result is an ADRF.
 
 - response:
 
   optional; a string containing the name of the outcome, which is used
-  in printed output and in the axis label of the plot.
+  in printed output and in the axis label of the plot. For the
+  `clarify_adrf` method, the default is the name of the outcome when
+  [`clarify::sim_adrf()`](https://iqss.github.io/clarify/reference/sim_adrf.html)
+  stored it.
 
 - df:
 
@@ -193,12 +200,35 @@ computes from an interpolated ADRF, especially on the coarse grid
 [`clarify::sim_adrf()`](https://iqss.github.io/clarify/reference/sim_adrf.html)
 uses by default (21 points). Calling
 [`amef()`](https://ngreifer.github.io/adrftools/reference/amef.md) on it
-is not allowed, because it is already a derivative. Output computed with
-`by` cannot be converted, because *clarify* does not store the subgroups
-in a form that can be recovered reliably; instead, compute the ADRF in
-each subgroup separately using the `subset` argument of
+is not allowed, because it is already a derivative.
+
+Versions of *clarify* after 0.2.3 also store the subgroups defined by
+the `by` argument of
 [`clarify::sim_adrf()`](https://iqss.github.io/clarify/reference/sim_adrf.html)
-.
+, the name of the outcome, and the family of the model. When `by` was
+supplied, the result has an effect curve for each subgroup, as with the
+`by` argument of
+[`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md), so
+the curves can be compared using
+[`curve_contrast()`](https://ngreifer.github.io/adrftools/reference/curve_contrast.md).
+The family is used for `transform = TRUE` in
+[`summary.effect_curve()`](https://ngreifer.github.io/adrftools/reference/summary.effect_curve.md),
+[`plot.effect_curve()`](https://ngreifer.github.io/adrftools/reference/plot.effect_curve.md),
+and
+[`summary.curve_est()`](https://ngreifer.github.io/adrftools/reference/summary.curve_est.md)
+when the estimates are on the scale of the outcome (i.e., `type` was not
+supplied to
+[`clarify::sim_adrf()`](https://iqss.github.io/clarify/reference/sim_adrf.html)
+or was `"response"`), as it is for the output of
+[`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md).
+Output computed with `by` by earlier versions of *clarify* cannot be
+converted, because they store the subgroups only in the labels of the
+estimates, from which they cannot be recovered reliably; update
+*clarify*, or compute the ADRF in each subgroup separately using the
+`subset` argument of
+[`clarify::sim_adrf()`](https://iqss.github.io/clarify/reference/sim_adrf.html)
+. The outcome and family are not available from earlier versions, so
+they must be supplied to `response` and `family` if needed.
 
 ## See also
 
@@ -271,7 +301,7 @@ amef(adrf1)(logBLL = c(0, 1, 2)) |>
 #>  logBLL Estimate Std. Error       z P-value  CI Low CI High
 #>       0  -0.2467     0.4057 -0.6081  0.8675 -1.1964  0.7029
 #>       1  -0.7282     0.2657 -2.7407  0.0167 -1.3501 -0.1063
-#>       2  -1.0602     0.6315 -1.6789  0.2169 -2.5382  0.4178
+#>       2  -1.0602     0.6315 -1.6789  0.2169 -2.5381  0.4178
 #> ───────────────────────────────────────────────────────────
 #> Inference: user-supplied, simultaneous
 #> Confidence level: 95% (z* = 2.34)

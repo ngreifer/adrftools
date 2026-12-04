@@ -48,7 +48,11 @@
   method for the output of
   [`clarify::sim_adrf()`](https://iqss.github.io/clarify/reference/sim_adrf.html)
   uses its simulated draws for inference and converts an AMEF from
-  `sim_adrf(contrast = "amef")` into an AMEF curve.
+  `sim_adrf(contrast = "amef")` into an AMEF curve. With versions of
+  *clarify* after 0.2.3, it also takes the subgroups defined by `by` in
+  `sim_adrf()`, so the subgroup curves can be compared with
+  [`curve_contrast()`](https://ngreifer.github.io/adrftools/reference/curve_contrast.md),
+  along with the name of the outcome and the family of the model.
 
 - New [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html)
   method for `effect_curve` objects, which returns the estimates at the
@@ -226,6 +230,16 @@
 - Estimates on a very small scale are now printed with enough digits to
   be read rather than as 0.
 
+- Fixed a bug in [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html),
+  [`point_contrast()`](https://ngreifer.github.io/adrftools/reference/point_contrast.md),
+  and
+  [`curve_projection()`](https://ngreifer.github.io/adrftools/reference/curve_projection.md)
+  in which estimates with standard errors below 1e-10 (e.g., for an
+  outcome on a very small scale) were treated as having no variance,
+  giving no test statistics or p-values and an error with simultaneous
+  inference. Standard errors are now compared to the largest one.
+
 - With multiply imputed data, the degrees of freedom used for tests and
   confidence intervals now account for the between-imputation variance,
   using the method of Reiter (2007), or of Li, Raghunathan, and
@@ -303,29 +317,23 @@
   the effect curve. `subset = TRUE` when evaluating or summarizing an
   effect curve now selects all subgroups.
 
-- Simultaneous Wald critical values in
+- Simultaneous confidence intervals, bands, and p-values in
   [`summary()`](https://rdrr.io/r/base/summary.html),
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html), and
   [`point_contrast()`](https://ngreifer.github.io/adrftools/reference/point_contrast.md)
-  with many estimates are now computed by simulating the maximum of the
-  absolute test statistics from a low-rank factor of the correlation
-  matrix of the estimates, which is much faster and more accurate than
-  [`mvtnorm::qmvt()`](https://rdrr.io/pkg/mvtnorm/man/qmvt.html) in that
-  case (e.g., about 1 second rather than 18 seconds for a plot of six
-  curves). The three functions use the same method, so their intervals
-  and bands agree; for the same seed, the critical values differ
-  slightly from those of the previous version. Simultaneous Wald
-  p-values in [`summary()`](https://rdrr.io/r/base/summary.html) are
-  also much faster, and with many estimates, they are computed by the
-  same simulation, which is also more accurate than
-  [`mvtnorm::pmvt()`](https://rdrr.io/pkg/mvtnorm/man/pmvt.html) in that
-  case. Previously,
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
-  [`point_contrast()`](https://ngreifer.github.io/adrftools/reference/point_contrast.md)
-  used less accurate settings than
-  [`summary()`](https://rdrr.io/r/base/summary.html), and a simultaneous
-  p-value was computed for every estimate, which took about a second
-  each with many estimates.
+  are now computed using code from the
+  [*simultaneous*](https://github.com/ngreifer/simultaneous) package,
+  which is included in *adrftools* until *simultaneous* is available on
+  CRAN; *mvtnorm* is no longer a dependency. With Wald inference and
+  many estimates, the critical values and p-values are much faster and
+  more accurate than those of
+  [`mvtnorm::qmvt()`](https://rdrr.io/pkg/mvtnorm/man/qmvt.html) and
+  [`mvtnorm::pmvt()`](https://rdrr.io/pkg/mvtnorm/man/pmvt.html) (e.g.,
+  under a second rather than 18 seconds for a plot of six curves), and
+  non-integer degrees of freedom are now used as they are. The three
+  functions now use the same method, so their intervals and bands agree;
+  for the same seed, the critical values differ slightly from those of
+  the previous version.
 
 - `method = "sim"` in
   [`summary.effect_curve()`](https://ngreifer.github.io/adrftools/reference/summary.effect_curve.md)
