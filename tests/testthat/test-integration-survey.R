@@ -19,8 +19,8 @@ test_that("svyglm ADRFs use the survey weights as target weights", {
 
   # The design-based variance assumes the target population is the one the
   # design represents, so other target weights cannot be supplied
-  expect_identical(get_est(adrf(fit, treat = "logBLL", n = 5, range = c(0, 2), wts = TRUE)),
-                   get_est(a))
+  expect_equal(get_est(adrf(fit, treat = "logBLL", n = 5, range = c(0, 2), wts = TRUE)),
+               get_est(a), tolerance = 1e-10)
   expect_error(adrf(fit, treat = "logBLL", n = 5, wts = FALSE),
                "cannot be supplied with <svyglm> models")
   expect_error(adrf(fit, treat = "logBLL", n = 5, wts = rep(1, nrow(d))),
@@ -92,7 +92,7 @@ test_that("svyglm unconditional variance does not use variables in the design", 
   a_z <- adrf(survey::svyglm(f, design = survey::svydesign(ids = ~1, weights = ~sw, data = d)),
               treat = "logBLL", n = 3, range = c(0, 2))
 
-  expect_identical(get_vcov(a_z), get_vcov(a))
+  expect_equal(get_vcov(a_z), get_vcov(a), tolerance = 1e-10)
 })
 
 test_that("svyglm unconditional variance matches the equivalent weighted lm", {

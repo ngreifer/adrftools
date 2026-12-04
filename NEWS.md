@@ -41,6 +41,12 @@ adrftools News and Updates
 
 * `wts` in `adrf()` is now checked for missing, non-finite, and negative values and for a positive sum in each subgroup.
 
+* `adrf()` now finds the dataset used to fit the model when the model's formula was created in another environment (e.g., passed to the fitting function as a variable), using the dataset stored in the fit (e.g., by `glm()`) or the dataset of that name in the function from which `adrf()` is called. Previously, `data` had to be supplied when the formula contained transformed variables (e.g., from `poly()`).
+
+* Fixed a bug in `adrf()` in which models fit with a weight of zero for some units gave an error. This includes `estimatr::lm_robust()` fits, which use the unconditional variance with *estimatr* 2.1.0 or later, since it provides `sandwich::estfun()` and `sandwich::bread()` methods for them.
+
+* Fixed a bug in `adrf()` in which standard errors were 0 for count models fit with `fastglm::fastglm_hurdle()`, `fastglm::fastglm_zi()`, and `fastglm::fastglm_twopart()`. More generally, the delta method now gives an error for models whose predictions do not change when their coefficients are set by `marginaleffects::set_coef()` (e.g., `fastglm::fastglm_ordinal()` models), which previously also had standard errors of 0; the bootstrap can be used for these models instead.
+
 * Multiway cluster-robust covariance matrices now have negative eigenvalues set to 0, as with `sandwich::vcovCL(fix = TRUE)`. Clustering levels with no units are now dropped, and a clustering variable with a single cluster gives an error. Previously, these gave missing or infinite variances.
 
 * `anova()` for `curve_projection` objects now gives an error when the projections use different transformations.

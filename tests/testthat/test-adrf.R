@@ -215,13 +215,42 @@ test_that("vcov strings are partially matched", {
 })
 
 test_that("unconditional variance falls back to conditional when sandwich methods are missing", {
-  skip_if_not_installed("estimatr")
+  # Models without estfun() or bread() methods change as packages add them
+  # (lm_robust fits gained both in estimatr 2.1.0), so their absence is mocked
+  local_mocked_bindings(.sandwich_estfun_bread = function(model) NULL)
 
-  fit <- estimatr::lm_robust(Math ~ logBLL + PIR, data = nhanes3lead)
+  fit <- lm(Math ~ logBLL + PIR, data = nhanes3lead)
 
   expect_warning(a <- adrf(fit, treat = "logBLL", n = 3),
                  "unconditional")
   expect_identical(as.character(attr(a, ".vcov_type")), "conditional")
+})
+
+test_that("lm_robust fits give the unconditional variance of the equivalent lm() fit", {
+  skip_if_not_installed("estimatr", "2.1.0")
+
+  d <- nhanes3lead
+  set.seed(1)
+  d$wt <- runif(nrow(d))
+  # estimatr's estfun() and hatvalues() leave out units with zero weight
+  d$wt[1:30] <- 0
+
+  f <- Math ~ poly(logBLL, 2) * Male + PIR
+
+  expect_same_adrf <- function(fit_r, fit_l) {
+    a_r <- adrf(fit_r, treat = "logBLL", n = 5)
+    a_l <- adrf(fit_l, treat = "logBLL", n = 5)
+
+    expect_identical(as.character(attr(a_r, ".vcov_type")), "unconditional")
+    expect_output(print(a_r), "unconditional \\(HC2\\)")
+    expect_equal(get_est(a_r), get_est(a_l), tolerance = 1e-10)
+    expect_equal(get_vcov(a_r), get_vcov(a_l), tolerance = 1e-10)
+  }
+
+  expect_same_adrf(estimatr::lm_robust(f, data = d),
+                   lm(f, data = d))
+  expect_same_adrf(estimatr::lm_robust(f, data = d, weights = wt),
+                   lm(f, data = d, weights = wt))
 })
 
 test_that("range and n control the grid", {
@@ -494,7 +523,7 @@ test_that("adrf() validates its inputs", {
   expect_error(adrf(fit, treat = "logBLL", vcov = "nonsense"), "vcov")
   expect_error(suppressWarnings(adrf(fit, treat = "logBLL", vcov = diag(2))), "dimension")
   expect_error(adrf(fit, treat = "logBLL", cluster = 1:3), "number of observations")
-  expect_error(adrf(fit, treat = "logBLL", cluster = ~nonexistent_var), "could not be extracted")
+  expect_error(adrf(fit, treat = "logBLL", cluster = ~nonexistent_var), "could not be evaluated")
 
   d <- nhanes3lead
   d$cl <- NA
@@ -592,12 +621,67 @@ test_that("wts, subset, and by can refer to variables outside the model", {
   expect_true(attr(attr(a_c, ".vcov_type"), "clustered"))
 })
 
-test_that("unrecoverable variables named in subset or by give informative errors", {
+test_that("the dataset is found when the formula was created in another environment", {
+  # insight looks for `d` in the environment of the formula, which does not
+  # hold it
+  f <- local(Math ~ poly(logBLL, 2) * Male + PIR)
+
+  ref <- adrf(lm(f, data = nhanes3lead), treat = "logBLL", n = 3, by = ~Race,
+              cluster = ~Race, subset = Age > 8, data = nhanes3lead)
+
+  # glm() fits store the dataset
+  glm_fitter <- function(formula) {
+    d <- nhanes3lead
+    glm(formula, data = d)
+  }
+
+  a_glm <- adrf(glm_fitter(f), treat = "logBLL", n = 3, by = ~Race,
+                cluster = ~Race, subset = Age > 8)
+
+  expect_equal(get_est(a_glm), get_est(ref), tolerance = 1e-10)
+  expect_equal(get_vcov(a_glm), get_vcov(ref), tolerance = 1e-10)
+
+  # lm() fits do not, but the dataset is found in the function adrf() is
+  # called from
+  lm_fit_and_adrf <- function(formula) {
+    d <- nhanes3lead
+    fit <- lm(formula, data = d)
+    adrf(fit, treat = "logBLL", n = 3, by = ~Race, cluster = ~Race,
+         subset = Age > 8)
+  }
+
+  a_lm <- lm_fit_and_adrf(f)
+
+  expect_equal(get_est(a_lm), get_est(ref), tolerance = 1e-10)
+  expect_equal(get_vcov(a_lm), get_vcov(ref), tolerance = 1e-10)
+
+  # Once that function has returned, the dataset is gone; another object with
+  # the same name is not used unless it reproduces the model frame
+  lm_fitter <- function(formula) {
+    d <- nhanes3lead
+    lm(formula, data = d)
+  }
+
+  fit <- lm_fitter(f)
+
+  d <- nhanes3lead
+  d$logBLL <- rev(d$logBLL)
+
+  expect_error(adrf(fit, treat = "logBLL", n = 3), "could not be recovered")
+
+  d <- nhanes3lead
+  a <- adrf(fit, treat = "logBLL", n = 3)
+  expect_equal(get_est(a), manual_adrf(fit, nhanes3lead, "logBLL", get_values(a)),
+               tolerance = 1e-8)
+})
+
+test_that("unrecoverable variables named in subset, by, or cluster give informative errors", {
   fitter <- function(formula, dat) lm(formula, data = dat)
   fit <- fitter(local(Math ~ logBLL + PIR), nhanes3lead)
 
   expect_error(adrf(fit, treat = "logBLL", subset = Race == "White"), "supply it to")
   expect_error(adrf(fit, treat = "logBLL", by = ~Race), "supply it to")
+  expect_error(adrf(fit, treat = "logBLL", cluster = ~Race), "supply it to")
 
   # Supplying the data makes them available
   a <- adrf(fit, treat = "logBLL", n = 3, by = ~Race, data = nhanes3lead)

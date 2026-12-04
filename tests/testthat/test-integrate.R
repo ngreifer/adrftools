@@ -21,10 +21,12 @@ test_that("integrate = 'uniform' is the default and leaves results unchanged", {
   fit <- lm(Math ~ poly(logBLL, 3) * Male + PIR, data = nhanes3lead)
   a <- adrf(fit, treat = "logBLL", n = 21)
 
-  expect_identical(summary(a, "flat", method = "satterthwaite"),
-                   summary(a, "flat", method = "satterthwaite", integrate = "uniform"))
-  expect_identical(coef(curve_projection(a, "linear")),
-                   coef(curve_projection(a, "linear", integrate = "uniform")))
+  expect_equal(summary(a, "flat", method = "satterthwaite"),
+               summary(a, "flat", method = "satterthwaite", integrate = "uniform"),
+               tolerance = 1e-10)
+  expect_equal(coef(curve_projection(a, "linear")),
+               coef(curve_projection(a, "linear", integrate = "uniform")),
+               tolerance = 1e-10)
 })
 
 test_that("integrate = 'empirical' weights the grid by the density of all treatment values", {

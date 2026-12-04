@@ -30,9 +30,20 @@
     return(gr)
   }
 
-  .gradient(.mean_prediction, .x = b, model = x, data_grid = data_grid,
-            type = type, outcome = outcome, g = g, w = w, mean_fun = mean_fun,
-            ..., .packages = .worker_packages(x))
+  gr <- .gradient(.mean_prediction, .x = b, model = x, data_grid = data_grid,
+                  type = type, outcome = outcome, g = g, w = w,
+                  mean_fun = mean_fun, ..., .packages = .worker_packages(x))
+
+  # The predictions of a regression model depend on at least one coefficient,
+  # so a gradient of 0 means that setting the coefficients with
+  # marginaleffects::set_coef() did not change the model's predictions (e.g.,
+  # because predict() reads the coefficients from elsewhere in the model, as
+  # for fastglm_ordinal() fits), and every standard error would be 0
+  if (length(b) > 0L && !anyNA(gr) && all(gr == 0)) {
+    arg::err("the predictions of the model do not change with its coefficients as set by {.fn marginaleffects::set_coef}, so the standard errors cannot be computed with the delta method; use {.code vcov = \"boot\"} or {.code vcov = \"fwb\"} to bootstrap them instead")
+  }
+
+  gr
 }
 
 # The checked analytic gradient, or NULL when there is none

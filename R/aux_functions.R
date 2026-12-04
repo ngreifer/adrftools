@@ -506,9 +506,24 @@ process_model_data <- function(model, data = NULL) {
   }
 
   if (is_null(data)) {
+    # insight looks for the dataset in the environment of the formula, which
+    # does not hold it when the formula was created elsewhere (e.g., passed to
+    # the fitting function as a variable)
+    n_fit <- try(nrow(stats::model.frame(model)), silent = TRUE)
+
+    if (!null_or_error(n_fit) && is.numeric(n_fit)) {
+      for (cand in .call_data_candidates(model)) {
+        cand <- .align_to_model_rows(model, cand, n_fit)
+
+        if (!is_null(cand) && .data_matches_model(model, cand)) {
+          return(cand)
+        }
+      }
+    }
+
     if (recovered) {
       arg::err(c("The dataset used to fit the model could not be recovered.",
-                 i = "Only the model frame was found, and it contains transformed variables (e.g., from {.fun poly}) rather than the original ones. This can happen when the model is fit inside a function.",
+                 i = "Only the model frame was found, and it contains transformed variables (e.g., from {.fun poly}) rather than the original ones. This can happen when the model is fit inside a function or its formula was created in another environment.",
                  i = "Supply the original dataset to {.arg data}."))
     }
 
@@ -546,10 +561,10 @@ process_model_data <- function(model, data = NULL) {
 # call; each must reproduce the model frame. Falls back to `model_data` (the
 # predictors) when none does.
 process_eval_data <- function(model, model_data, data = NULL) {
-  candidates <- list(
-    if (utils::hasName(model, "survey.design")) model[["survey.design"]][["variables"]],
-    data,
-    .recover_call_data(model)
+  candidates <- c(
+    list(if (utils::hasName(model, "survey.design")) model[["survey.design"]][["variables"]],
+         data),
+    .call_data_candidates(model)
   )
 
   for (cand in candidates) {
@@ -567,28 +582,50 @@ process_eval_data <- function(model, model_data, data = NULL) {
   model_data
 }
 
-# Evaluates the `data` argument of the model's call in the environment of its
-# formula
-.recover_call_data <- function(model) {
+# Candidates for the dataset the model was fit to, nearest first: the `data`
+# argument of the model's call evaluated in the environment of its formula, the
+# dataset stored in the fit (e.g., `data` in glm() and fastglm::fastglm()
+# fits), and, when the `data` argument is a name, the object of that name in
+# the frames of the calls that led to adrf(), so that a dataset created inside
+# a function is found when adrf() is called from that function. The first is
+# where insight looks; the others cover a formula created in another
+# environment (e.g., passed to the fitting function as a variable). Frames of
+# adrftools's own functions are skipped, and nothing is evaluated in the
+# calling frames, only looked up by name. Each candidate must still be checked
+# against the model frame with .data_matches_model().
+.call_data_candidates <- function(model) {
+  out <- list()
+
   model_call <- try(stats::getCall(model), silent = TRUE)
+  call_data <- if (!null_or_error(model_call)) model_call[["data"]]
 
-  if (null_or_error(model_call) || is_null(model_call[["data"]])) {
-    return(NULL)
+  if (!is_null(call_data)) {
+    env <- try(environment(stats::formula(model)), silent = TRUE)
+
+    if (!is.environment(env)) {
+      env <- globalenv()
+    }
+
+    out <- c(out, list(try(eval(call_data, envir = env), silent = TRUE)))
   }
 
-  env <- try(environment(stats::formula(model)), silent = TRUE)
+  stored <- try(model[["data"]], silent = TRUE)
+  out <- c(out, list(stored))
 
-  if (!is.environment(env)) {
-    env <- globalenv()
+  if (is.name(call_data)) {
+    nm <- as.character(call_data)
+    ns <- topenv(environment(.call_data_candidates))
+
+    for (fr in rev(sys.frames())) {
+      if (identical(topenv(fr), ns)) {
+        next
+      }
+
+      out <- c(out, list(get0(nm, envir = fr, inherits = FALSE)))
+    }
   }
 
-  dat <- try(eval(model_call[["data"]], envir = env), silent = TRUE)
-
-  if (!is.data.frame(dat)) {
-    return(NULL)
-  }
-
-  dat
+  Filter(is.data.frame, out)
 }
 
 # Restricts `data` to the rows used in the model fit, matched by row name, when
@@ -1247,6 +1284,15 @@ process_response <- function(model) {
     ef <- ef[-na_act, , drop = FALSE]
   }
 
+  pw <- .positive_weight_rows(model, fnrow(ef))
+
+  if (!is_null(pw)) {
+    ef_all <- matrix(0, nrow = pw[["n"]], ncol = ncol(ef),
+                     dimnames = list(NULL, colnames(ef)))
+    ef_all[pw[["pos"]], ] <- ef
+    ef <- ef_all
+  }
+
   br <- try(sandwich::bread(model), silent = TRUE)
 
   if (null_or_error(br)) {
@@ -1254,6 +1300,31 @@ process_response <- function(model) {
   }
 
   list(ef = ef, br = br)
+}
+
+# Some estfun() and hatvalues() methods (e.g., those for lm_robust fits in
+# estimatr 2.1.0) return values only for the units with positive weight, where
+# sandwich's estfun.lm() returns a row of 0 for each unit with zero weight.
+# When `m`, the number of values returned, is the number of units with positive
+# weight and fewer than the number of units used in the fit, returns the
+# positions of those units (`pos`) and the number of units (`n`), so that the
+# values can be placed among all units; otherwise, returns NULL.
+.positive_weight_rows <- function(model, m) {
+  w <- try(stats::weights(model), silent = TRUE)
+
+  if (null_or_error(w) || !is.numeric(w)) {
+    return(NULL)
+  }
+
+  # With na.action = na.exclude, weights() pads the dropped rows with NAs
+  w <- w[!is.na(w)]
+  pos <- which(w > 0)
+
+  if (m >= length(w) || m != length(pos)) {
+    return(NULL)
+  }
+
+  list(pos = pos, n = length(w))
 }
 
 # The equivalents of estfun() and bread() for mgcv's gam() and bam() fits, as
@@ -1323,11 +1394,11 @@ process_response <- function(model) {
 # is not an lm() or glm() fit whose estfun() is the usual product of the
 # weighted residuals and model matrix (e.g., a WeightIt fit that accounts for
 # the estimation of the weights). With clusters of one unit, it is the HC2
-# adjustment.
+# adjustment. Fits that inherit from lm() or glm() but do not store the QR
+# decomposition (e.g., fastglm::fastglm() fits) get one of the weighted model
+# matrix.
 .cr2_estfun <- function(model, ef, f) {
-  q <- model[["qr"]]
-
-  if (!inherits(model, "lm") || !inherits(q, "qr")) {
+  if (!inherits(model, "lm")) {
     return(NULL)
   }
 
@@ -1346,6 +1417,12 @@ process_response <- function(model) {
   X <- mm[, !aliased, drop = FALSE]
 
   pos <- which(w > 0)
+
+  q <- model[["qr"]]
+
+  if (!inherits(q, "qr")) {
+    q <- qr(mm[pos, , drop = FALSE] * sqrt(w[pos]))
+  }
 
   if (length(pos) != nrow(q[["qr"]]) || fncol(X) != fncol(ef)) {
     return(NULL)
@@ -1539,6 +1616,16 @@ process_response <- function(model) {
   }
 
   h <- try(stats::hatvalues(model), silent = TRUE)
+
+  if (!null_or_error(h) && is.numeric(h)) {
+    pw <- .positive_weight_rows(model, length(h))
+
+    if (!is_null(pw) && pw[["n"]] == n) {
+      h_all <- numeric(n)
+      h_all[pw[["pos"]]] <- h
+      h <- h_all
+    }
+  }
 
   if (null_or_error(h) || !is.numeric(h) || length(h) != n ||
       anyNA(h) || any(h < 0) || any(h > 1 + sqrt(.Machine$double.eps))) {
@@ -1813,7 +1900,9 @@ process_cluster <- function(.cluster, model, data) {
     }
 
     if (null_or_error(cluster)) {
-      arg::err("clusters could not be extracted from the model; try supplying {.arg cluster} as a data frame or list")
+      arg::err(c("{.arg cluster} could not be evaluated.",
+                 x = conditionMessage(attr(cluster, "condition")),
+                 i = "Variables named in {.arg cluster} must be in the dataset used to fit the model. If that dataset cannot be found, supply it to {.arg data}, or supply {.arg cluster} as a data frame or list."))
     }
   }
   else {

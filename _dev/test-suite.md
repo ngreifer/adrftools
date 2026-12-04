@@ -4,6 +4,8 @@
 
 Line coverage is **94.9%** (`covr::package_coverage()` with `NOT_CRAN=true` on 2026-12-03, at commit `a6bd8ee`). It was 91.8% on the first pass (2026-11-12), 96.1% after the first audit, and 95.7% on 2026-11-16. Later on 2026-12-03, new tests raised `R/fast_paths.R` from 83.8% to 98.2% (measured from `test-fast-paths.R` and `test-integration-bayes.R` alone, so at least that in the full suite); the per-file table below is otherwise from the first run. After those tests and the `by` support in `as_adrf.clarify_adrf()`, all 20 test files pass with 437 tests (each *patrick* case counts as a test) and 1,701 expectations: 0 failures, 0 warnings, and 2 skips (the opt-in *brms* tests in `test-integration-bayes.R` and `test-categorical-outcomes.R`). That run used the development version of *clarify* (0.2.3.9000); with *clarify* 0.2.3, two more tests in `test-as_adrf.R` skip. The full suite runs in two to three minutes, most of it in `test-fast-paths.R` (63 s) and `test-parallel.R` (28 s).
 
+Before the CRAN submission (2026-12-04, at `da086cb`), the full suite with `NOT_CRAN=true` passed with 439 tests: 0 failures, 0 warnings, and 4 skips (the two opt-in *brms* tests and the two *clarify* `by` tests, which need a version of *clarify* after 0.2.3). Under `R CMD check --as-cran`, where CRAN's skips apply, the tests took 111 s.
+
 | File | Coverage |
 |---|---|
 | `R/get_estimator.r` | 87.7% |

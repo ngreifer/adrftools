@@ -555,6 +555,30 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
   vcov
 }
 
+# marginaleffects::set_coef(), except for the hurdle, zero-inflated, and
+# two-part models of fastglm (fastglm_hurdle(), fastglm_zi(), and
+# fastglm_twopart()). For these, get_coef() returns the coefficients of both
+# parts in one vector, named by coef() with the prefixes "count_" and "zero_",
+# but set_coef() adds them to `coefficients` as new elements rather than
+# replacing those of each part, which are what predict() reads, so the
+# predictions would not change.
+.set_coef <- function(model, b) {
+  if (!inherits(model, c("fastglm_hurdle", "fastglm_zi")) ||
+      !is.list(model[["coefficients"]])) {
+    return(marginaleffects::set_coef(model, b))
+  }
+
+  for (part in c("count", "zero")) {
+    cf <- model[["coefficients"]][[part]]
+    nm <- paste0(part, "_", names(cf))
+    in_b <- nm %in% names(b)
+    cf[in_b] <- b[nm[in_b]]
+    model[["coefficients"]][[part]] <- cf
+  }
+
+  model
+}
+
 # The weighted mean predictions from `model` with its coefficients set to `b`
 # in each group of `g` (the estimates), for the numerical gradient of the
 # estimates. At the top level, rather than written in .adrf_fit_one(), so that
@@ -562,7 +586,7 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
 # grid and not everything else in that frame.
 .mean_prediction <- function(b, model, data_grid, type, outcome, g, w,
                              mean_fun, ...) {
-  marginaleffects::set_coef(model, b) |>
+  .set_coef(model, b) |>
     .get_predict(newdata = data_grid, type = type, outcome = outcome, ...) |>
     as.vector() |>
     mean_fun(g = g, w = w) |>

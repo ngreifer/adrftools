@@ -293,7 +293,9 @@ rep_with <- function(x, y) {
   #Helper function to fill named vectors with x and given names of y
   setNames(rep.int(x, length(y)), names(y))
 }
-is_null <- function(x) {length(unclass(x)) == 0L}
+is_null <- function(x) {
+  if (is.object(x)) identical(length(x), 0L) else length(x) == 0L
+}
 is_number <- function(x) {
   length(x) == 1L && is.numeric(x) && !anyNA(x)
 }
