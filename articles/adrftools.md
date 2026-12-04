@@ -1914,7 +1914,7 @@ Bayesian model, `vcov` can be set either to `"none"` to omit the
 posterior and just use the EAP estimates or to `"posterior"` to retain
 the posterior for inference. Leaving `vcov` unspecified uses
 `"posterior"`. Below, we fit a Bayesian additive regression trees (BART)
-model using [*bartisan*](https://ngreifer.github.io/bartisan), whose
+model using [*bartisan*](https://ngreifer.github.io/bartisan/), whose
 interface follows that of [`glm()`](https://rdrr.io/r/stats/glm.html).
 By default, *bartisan* uses the soft decision rules of Linero and Yang
 ([2018](#ref-linero2018)), so the fitted model, and therefore the ADRF,

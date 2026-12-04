@@ -211,6 +211,44 @@
   now checked for missing, non-finite, and negative values and for a
   positive sum in each subgroup.
 
+- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) now
+  finds the dataset used to fit the model when the model’s formula was
+  created in another environment (e.g., passed to the fitting function
+  as a variable), using the dataset stored in the fit (e.g., by
+  [`glm()`](https://rdrr.io/r/stats/glm.html)) or the dataset of that
+  name in the function from which
+  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) is
+  called. Previously, `data` had to be supplied when the formula
+  contained transformed variables (e.g., from
+  [`poly()`](https://rdrr.io/r/stats/poly.html)).
+
+- Fixed a bug in
+  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) in
+  which models fit with a weight of zero for some units gave an error.
+  This includes
+  [`estimatr::lm_robust()`](https://declaredesign.org/r/estimatr/reference/lm_robust.html)
+  fits, which use the unconditional variance with *estimatr* 2.1.0 or
+  later, since it provides
+  [`sandwich::estfun()`](https://zeileis.codeberg.page/sandwich/reference/estfun.html)
+  and
+  [`sandwich::bread()`](https://zeileis.codeberg.page/sandwich/reference/bread.html)
+  methods for them.
+
+- Fixed a bug in
+  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) in
+  which standard errors were 0 for count models fit with
+  [`fastglm::fastglm_hurdle()`](https://jaredhuling.org/fastglm/reference/fastglm_hurdle.html),
+  [`fastglm::fastglm_zi()`](https://jaredhuling.org/fastglm/reference/fastglm_zi.html),
+  and
+  [`fastglm::fastglm_twopart()`](https://jaredhuling.org/fastglm/reference/fastglm_twopart.html).
+  More generally, the delta method now gives an error for models whose
+  predictions do not change when their coefficients are set by
+  [`marginaleffects::set_coef()`](https://rdrr.io/pkg/marginaleffects/man/set_coef.html)
+  (e.g.,
+  [`fastglm::fastglm_ordinal()`](https://jaredhuling.org/fastglm/reference/fastglm_ordinal.html)
+  models), which previously also had standard errors of 0; the bootstrap
+  can be used for these models instead.
+
 - Multiway cluster-robust covariance matrices now have negative
   eigenvalues set to 0, as with `sandwich::vcovCL(fix = TRUE)`.
   Clustering levels with no units are now dropped, and a clustering
