@@ -217,9 +217,9 @@ summary.curve_est_contrast <- function(object, conf_level = 0.95, simultaneous =
       res[[stat]][!zeros] <- (est[!zeros] - null) / se[!zeros]
 
       if (simultaneous) {
-        res$p.value <- simultaneous::simultaneous_p_value(est, vcov = vcov,
-                                                          null = null,
-                                                          df = df) |>
+        res$p.value <- simultaneous_p_value(est, vcov = vcov,
+                                            null = null,
+                                            df = df) |>
           unname()
       }
       else {
@@ -252,7 +252,7 @@ summary.curve_est_contrast <- function(object, conf_level = 0.95, simultaneous =
   if (conf_level > 0) {
     if (ci.type == "wald") {
       if (simultaneous) {
-        t_crit <- .sup_t_crit(conf_level, vcov, df)
+        t_crit <- .simultaneous_crit(conf_level, vcov, df)
       }
       else {
         t_crit <- switch(stat,

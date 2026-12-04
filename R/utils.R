@@ -293,7 +293,7 @@ rep_with <- function(x, y) {
   #Helper function to fill named vectors with x and given names of y
   setNames(rep.int(x, length(y)), names(y))
 }
-is_null <- function(x) {length(x) == 0L}
+is_null <- function(x) {length(unclass(x)) == 0L}
 is_number <- function(x) {
   length(x) == 1L && is.numeric(x) && !anyNA(x)
 }
@@ -434,8 +434,9 @@ all_apply <- function(X, FUN, ...) {
 }
 
 # The simultaneous (sup-t) Wald critical value for estimates with covariance
-# matrix `vcov`, which can be singular
-.sup_t_crit <- function(conf_level, vcov, df = Inf) {
-  simultaneous::calibrate_level(conf_level, vcov = vcov, df = df) |>
+# matrix `vcov`, which can be singular (not named .sup_t_crit(), which is a
+# function of R/simultaneous.R)
+.simultaneous_crit <- function(conf_level, vcov, df = Inf) {
+  calibrate_level(conf_level, vcov = vcov, df = df) |>
     .attr("crit")
 }

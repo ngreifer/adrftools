@@ -394,7 +394,7 @@ plot.effect_curve <- function(x, conf_level = 0.95, simultaneous = TRUE, null = 
         se <- sqrt(diag(.vcov))
 
         if (simultaneous) {
-          t_crit <- .sup_t_crit(conf_level, .vcov, df)
+          t_crit <- .simultaneous_crit(conf_level, .vcov, df)
         }
         else {
           t_crit <- switch(stat,

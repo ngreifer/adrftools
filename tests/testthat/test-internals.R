@@ -304,14 +304,14 @@ test_that("simultaneous Wald inference uses the sup-t critical value and p-value
   set.seed(10)
   s <- summary(est, df = 30.5)
   set.seed(10)
-  crit <- simultaneous::calibrate_level(.95, vcov = V, df = 30.5)
+  crit <- adrftools:::calibrate_level(.95, vcov = V, df = 30.5)
 
   expect_equal(attr(s, "crit"), attr(crit, "crit"), ignore_attr = TRUE)
 
   set.seed(11)
   s <- summary(est, null = 50, conf_level = 0)
   set.seed(11)
-  p <- simultaneous::simultaneous_p_value(coef(est), vcov = V, null = 50)
+  p <- adrftools:::simultaneous_p_value(coef(est), vcov = V, null = 50)
 
   expect_equal(s$p.value, unname(p))
 })
@@ -323,15 +323,42 @@ test_that("posterior inference uses the percentile intervals and p-values from s
 
   for (sim in c(TRUE, FALSE)) {
     expect_equal(adrftools:::posterior_ci(dr, parm = 1:2, level = .9, simultaneous = sim),
-                 simultaneous::simultaneous_ci(draws = dr[, 1:2], conf_level = .9,
-                                               simultaneous = sim),
+                 adrftools:::simultaneous_ci(draws = dr[, 1:2], conf_level = .9,
+                                             simultaneous = sim),
                  ignore_attr = TRUE)
 
     p <- adrftools:::posterior_p_value(dr, null = .5, simultaneous = sim)
 
-    expect_equal(p, simultaneous::simultaneous_p_value(draws = dr, null = .5,
-                                                       simultaneous = sim),
+    expect_equal(p, adrftools:::simultaneous_p_value(draws = dr, null = .5,
+                                                     simultaneous = sim),
                  ignore_attr = TRUE)
     expect_true(is.na(p[3L]))
   }
+})
+
+test_that("no object is defined twice in the package source", {
+  # The code copied from simultaneous (R/simultaneous.R) must not share a name
+  # with anything else in the package, since one definition would silently
+  # replace the other. The source is available under devtools::test() but not
+  # R CMD check.
+  r_dir <- test_path("..", "..", "R")
+  skip_if_not(file.exists(file.path(r_dir, "simultaneous.R")),
+              "the package source is not available")
+
+  defined <- unlist(lapply(list.files(r_dir, pattern = "\\.[rR]$", full.names = TRUE),
+                           function(f) {
+    exprs <- parse(f, keep.source = FALSE)
+
+    unlist(lapply(exprs, function(e) {
+      if (is.call(e) && (identical(e[[1L]], as.name("<-")) ||
+                         identical(e[[1L]], as.name("="))) &&
+          (is.name(e[[2L]]) || is.character(e[[2L]]))) {
+        as.character(e[[2L]])
+      }
+    }))
+  }))
+
+  expect_true(all(c("calibrate_level", "simultaneous_ci", "simultaneous_p_value",
+                    ".sup_t_crit") %in% defined))
+  expect_identical(unique(defined[duplicated(defined)]), character(0L))
 })
