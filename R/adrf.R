@@ -558,23 +558,27 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
 # marginaleffects::set_coef(), except for the hurdle, zero-inflated, and
 # two-part models of fastglm (fastglm_hurdle(), fastglm_zi(), and
 # fastglm_twopart()). For these, get_coef() returns the coefficients of both
-# parts in one vector, named by coef() with the prefixes "count_" and "zero_",
-# but set_coef() adds them to `coefficients` as new elements rather than
-# replacing those of each part, which are what predict() reads, so the
-# predictions would not change.
+# parts in one vector, those of the count part first, but set_coef() adds them
+# to `coefficients` as new elements rather than replacing those of each part,
+# which are what predict() reads, so the predictions would not change. The
+# prefixes coef() gives the names differ across versions of fastglm (the count
+# part of a two-part fit is "count_" in 0.1.4 and "positive_" in 0.1.5), so
+# `b` is matched to the names get_coef() gives for this fit and the parts are
+# then filled by position.
 .set_coef <- function(model, b) {
   if (!inherits(model, c("fastglm_hurdle", "fastglm_zi")) ||
       !is.list(model[["coefficients"]])) {
     return(marginaleffects::set_coef(model, b))
   }
 
-  for (part in c("count", "zero")) {
-    cf <- model[["coefficients"]][[part]]
-    nm <- paste0(part, "_", names(cf))
-    in_b <- nm %in% names(b)
-    cf[in_b] <- b[nm[in_b]]
-    model[["coefficients"]][[part]] <- cf
-  }
+  full <- marginaleffects::get_coef(model)
+  in_b <- names(full) %in% names(b)
+  full[in_b] <- b[names(full)[in_b]]
+
+  n_count <- length(model[["coefficients"]][["count"]])
+
+  model[["coefficients"]][["count"]][] <- full[seq_len(n_count)]
+  model[["coefficients"]][["zero"]][] <- full[-seq_len(n_count)]
 
   model
 }

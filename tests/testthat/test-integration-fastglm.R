@@ -65,20 +65,45 @@ patrick::with_parameters_test_that(
   )
 )
 
-test_that("hurdle and zero-inflated fastglm coefficients are set in each part", {
-  d <- fastglm_data()
-  fit <- fastglm::fastglm_hurdle(Math ~ logBLL + Male + PIR, data = d)
+# The coefficients are moved by position, not by name, because the prefix of
+# the count part differs across versions of fastglm ("count_" or "positive_"
+# for two-part fits)
+patrick::with_parameters_test_that(
+  "{label} fastglm coefficients are set in each part",
+  {
+    d <- fastglm_data()
+    fit <- eval(fit_call)
 
-  b <- marginaleffects::get_coef(fit)
-  b[c("count_logBLL", "zero_Male")] <- b[c("count_logBLL", "zero_Male")] + .1
+    b <- marginaleffects::get_coef(fit)
+    n_count <- length(fit$coefficients$count)
+    p <- predict(fit, newdata = d[1:10, ])
 
-  fit_b <- adrftools:::.set_coef(fit, b)
+    for (j in c(2L, n_count + 3L)) {
+      b_j <- b
+      b_j[j] <- b_j[j] + .1
 
-  expect_identical(marginaleffects::get_coef(fit_b), b)
-  expect_identical(names(fit_b$coefficients), c("count", "zero"))
-  expect_false(isTRUE(all.equal(predict(fit_b, newdata = d[1:10, ]),
-                                predict(fit, newdata = d[1:10, ]))))
-})
+      fit_b <- adrftools:::.set_coef(fit, b_j)
+
+      expect_identical(marginaleffects::get_coef(fit_b), b_j)
+      expect_identical(names(fit_b$coefficients), c("count", "zero"))
+      expect_false(isTRUE(all.equal(predict(fit_b, newdata = d[1:10, ]), p)))
+    }
+
+    # Coefficients missing from `b` (e.g., aliased ones) keep their values
+    b_j <- b[-1L]
+    b_j[1L] <- b_j[1L] + .1
+    expect_identical(marginaleffects::get_coef(adrftools:::.set_coef(fit, b_j)),
+                     replace(b, 2L, b[2L] + .1))
+  },
+  patrick::cases(
+    list(label = "hurdle",
+         fit_call = quote(fastglm::fastglm_hurdle(Math ~ logBLL + Male + PIR, data = d))),
+    list(label = "zero-inflated",
+         fit_call = quote(fastglm::fastglm_zi(Math ~ logBLL + Male + PIR, data = d))),
+    list(label = "two-part",
+         fit_call = quote(fastglm::fastglm_twopart(Math ~ logBLL + Male + PIR, data = d)))
+  )
+)
 
 patrick::with_parameters_test_that(
   "fastglm() {label} fits give the unconditional variance of the same glm() fit",
