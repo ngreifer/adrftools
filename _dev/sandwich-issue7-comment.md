@@ -1,0 +1,11 @@
+I ran into the same problem while testing weighted fits in *adrftools*. It isn't limited to `lm()`, and a few other methods would need changes for the proposed fix to work for them too. (I've opened a separate issue for some problems with weighted fits that don't involve zero weights.)
+
+All results below came from sandwich 3.1-3.99, with mgcv 1.9-5 and ordinal 2026.7-26. The attached script, `sandwich-issue7-comment.R`, reproduces every number on simulated data (`set.seed(1)`, n = 500, weights drawn from `runif(n, 0.2, 2)`, with 50 of them set to 0).
+
+`glm()` fits behave the same way as `lm()` fits: `bread.glm()` counts the 450 units with nonzero weight, `estfun.glm()` returns 500 rows, and `hatvalues()` returns 450 values. For a quasibinomial fit, the SE of `x1` from `sandwich()` is 0.09650 with the zero-weight units kept and 0.10723 with them dropped, a ratio of exactly 450/500.
+
+For `gam()` fits from *mgcv*, the stored working residuals are `NA` for the zero-weight units, so `estfun.glm()` returns rows of `NA` and every entry of `sandwich()` is `NA`, for gaussian and Gamma families alike. Dropping the zero-weight rows in `estfun.glm()`, as proposed above, would remove the `NA`s, but `bread.gam()` scales by `summary(x)$n`, which counts all 500 units, so it would also need to count only the units with nonzero weight.
+
+`clm()` from *ordinal* drops zero-weight units from its fitted values but not from its model frame, so `estfun.clm()` multiplies vectors of different lengths (450 fitted values and 500 rows here). It warns "longer object length is not a multiple of shorter object length" and pairs units with the wrong probabilities: the largest column sum of the scores is 70.9, against 3.7e-07 when the zero-weight units are dropped before fitting. `bread.clm()` scales by `x$n`, which counts all 500 units, so it would need to change along with `estfun.clm()` if the zero-weight rows were dropped.
+
+On the direction of the fix: the simpler alternative of scaling the bread by `NROW(estfun(x))` in place of dropping rows from `estfun()` fixes HC0 but not `vcovCL()`, whose cluster and HC1 adjustments also count all units. With the bread scaled that way, the default `vcovCL()` SE of `x1` for an `lm()` fit is still 0.9997 times the SE from the fit to the units with nonzero weight, so dropping the rows, as proposed, seems the better choice.

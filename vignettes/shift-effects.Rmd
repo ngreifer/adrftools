@@ -46,7 +46,7 @@ set.seed(123456)
 
 ## Introduction
 
-The average dose-response function (ADRF), $\theta_\text{ADRF}(a) = E[Y(a)]$, describes the expected outcome if every unit in the population received treatment value $a$. Estimating it requires that every unit could have received every treatment value in the range of the ADRF, which is a strong requirement when the treatment is strongly related to the covariates. For example, if children from low-income households rarely have low blood lead levels, the ADRF at low blood lead levels depends on what the outcome model predicts for low-income children at blood lead levels few such children have, which involves extrapolation from the model rather than information in the data [@lundbergCausalInferenceContinuous2026]. See `vignette("adrftools")` for estimating and characterizing the ADRF itself.
+The average dose-response function (ADRF), $\theta_\text{ADRF}(a) = E[Y(a)]$, describes the expected outcome if every unit in the population were to receive a given treatment value $a$. Estimating it requires that every unit could have received every treatment value in the range of the ADRF, which is a strong requirement when the treatment is strongly related to the covariates. For example, if children from low-income households rarely have low blood lead levels, the ADRF at low blood lead levels depends on what the outcome model predicts for low-income children at blood lead levels few such children have, which involves extrapolation from the model rather than information in the data [@lundbergCausalInferenceContinuous2026]. See `vignette("adrftools")` for estimating and characterizing the ADRF itself.
 
 An alternative is to ask what would happen if each unit's treatment were changed from the value it actually received rather than set to the same value for everyone. Interventions of this kind, which depend on the treatment each unit would otherwise have received, are known as modified treatment policies or shift interventions [@diazmunozPopulationInterventionCausal2012; @haneuseEstimationEffectInterventions2013]. For a function $g(a, \delta)$ that maps a unit's observed treatment $a$ and a shift $\delta$ to a new treatment value, the shift curve is $$
 \psi(\delta) = E[Y(g(A, \delta))]
@@ -216,7 +216,7 @@ The estimates are the same, but the standard error from `avg_slopes()` is smalle
 
 ### The ADE, the AMEF, and the projection of the ADRF
 
-`vignette("adrftools")` describes other ways of summarizing the effect of a continuous treatment, in particular the average marginal effect function (AMEF), the derivative of the ADRF, and the slope of the linear projection of the ADRF. These are related to the ADE but answer different questions.
+`vignette("adrftools")` describes other ways of summarizing the effect of a continuous treatment, in particular, the average marginal effect function (AMEF; the derivative of the ADRF) and the slope of the linear projection of the ADRF. These are related to the ADE but answer different questions.
 
 The AMEF at a treatment value $a$ averages the slope of the outcome at $a$ over the distribution of the covariates in the whole population, whereas the ADE averages each unit's slope at the treatment value it actually received. The slope of the linear projection of the ADRF is a weighted average of the AMEF across treatment values, with weights determined by `integrate`; with `integrate = "empirical"`, the weights depend on the distribution of the treatment, but at each treatment value, the slope is still averaged over the covariates of all units. When the treatment is unrelated to the covariates (e.g., in a randomized trial), the ADE equals the average of the AMEF over the distribution of the treatment, but not the slope of the projection, whose weights differ from that distribution; the two agree in that case only when the ADRF is linear. When the treatment is related to the covariates, the ADE also differs from the average of the AMEF: it gives more weight to the slopes of the units most likely to receive each treatment value, and it does not require that every unit could have received every treatment value. The projection slopes are computed below:
 
@@ -358,7 +358,7 @@ sc_bll_cap_ref(shift = log(c(3.5, 5, 10))) |>
   summary()
 ```
 
-Capping blood lead levels at 3.5 μg/dL would increase the average Math score by an estimated `r round(sc_bll_cap_ref(shift = log(3.5))$estimate, 3)` points. Positivity is a concern here as well: a low cap moves children with high blood lead levels to values that may be rare among children with their characteristics, and the estimates for those children rely on the outcome model. `ade()` cannot be used with this shift curve because a shift of 0 does not leave every child's treatment unchanged.
+Capping log blood lead levels at 1.2528 (i.e., capping blood lead levels at 3.5 μg/dL) would increase the average Math score by an estimated `r round(sc_bll_cap_ref(shift = log(3.5))$estimate, 3)` points compared to no cap. Positivity is a concern here as well: a low cap moves children with high blood lead levels to values that may be rare among children with their characteristics, and the estimates for those children rely on the outcome model. `ade()` cannot be used with this shift curve because a shift of 0 does not leave every child's treatment unchanged.
 
 ## Additional Scenarios
 
