@@ -83,16 +83,16 @@ pre code {word-wrap: normal; white-space: pre;}
 <h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
 <p>The average dose-response function (ADRF), <span class="math inline">\(\theta_\text{ADRF}(a) = E[Y(a)]\)</span>,
-describes the expected outcome if every unit in the population received
-treatment value <span class="math inline">\(a\)</span>. Estimating it
-requires that every unit could have received every treatment value in
-the range of the ADRF, which is a strong requirement when the treatment
-is strongly related to the covariates. For example, if children from
-low-income households rarely have low blood lead levels, the ADRF at low
-blood lead levels depends on what the outcome model predicts for
-low-income children at blood lead levels few such children have, which
-involves extrapolation from the model rather than information in the
-data <span class="citation">(<a href="#ref-lundbergCausalInferenceContinuous2026">Lundberg and Brand
+describes the expected outcome if every unit in the population were to
+receive a given treatment value <span class="math inline">\(a\)</span>.
+Estimating it requires that every unit could have received every
+treatment value in the range of the ADRF, which is a strong requirement
+when the treatment is strongly related to the covariates. For example,
+if children from low-income households rarely have low blood lead
+levels, the ADRF at low blood lead levels depends on what the outcome
+model predicts for low-income children at blood lead levels few such
+children have, which involves extrapolation from the model rather than
+information in the data <span class="citation">(<a href="#ref-lundbergCausalInferenceContinuous2026">Lundberg and Brand
 2026</a>)</span>. See <code><a href="../articles/adrftools.html">vignette("adrftools")</a></code> for estimating
 and characterizing the ADRF itself.</p>
 <p>An alternative is to ask what would happen if each unit’s treatment
@@ -455,8 +455,8 @@ demonstrate this in the section “Additional Scenarios” below.</p>
 <h3 id="the-ade-the-amef-and-the-projection-of-the-adrf">The ADE, the AMEF, and the projection of the ADRF<a class="anchor" aria-label="anchor" href="#the-ade-the-amef-and-the-projection-of-the-adrf"></a>
 </h3>
 <p><code><a href="../articles/adrftools.html">vignette("adrftools")</a></code> describes other ways of
-summarizing the effect of a continuous treatment, in particular the
-average marginal effect function (AMEF), the derivative of the ADRF, and
+summarizing the effect of a continuous treatment, in particular, the
+average marginal effect function (AMEF; the derivative of the ADRF) and
 the slope of the linear projection of the ADRF. These are related to the
 ADE but answer different questions.</p>
 <p>The AMEF at a treatment value <span class="math inline">\(a\)</span>
@@ -757,9 +757,10 @@ as 3.5, 5, and 10 μg/dL:</p>
 <span><span class="co">## <span style="font-style: italic;">Inference: unconditional, simultaneous</span></span></span>
 <span><span class="co">## <span style="font-style: italic;">Confidence level: 95% (t* = 2.356, df = 2401)</span></span></span>
 <span><span class="co">## <span style="font-style: italic;">Reference: shift = 3.4012</span> | <span style="font-style: italic;">Null value: 0</span></span></span></code></pre></div>
-<p>Capping blood lead levels at 3.5 μg/dL would increase the average
-Math score by an estimated 0.128 points. Positivity is a concern here as
-well: a low cap moves children with high blood lead levels to values
+<p>Capping log blood lead levels at 1.2528 (i.e., capping blood lead
+levels at 3.5 μg/dL) would increase the average Math score by an
+estimated 0.128 points compared to no cap. Positivity is a concern here
+as well: a low cap moves children with high blood lead levels to values
 that may be rare among children with their characteristics, and the
 estimates for those children rely on the outcome model.
 <code><a href="../reference/ade.html">ade()</a></code> cannot be used with this shift curve because a shift

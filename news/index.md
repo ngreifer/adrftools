@@ -239,8 +239,9 @@
   [`estimatr::lm_robust()`](https://declaredesign.org/r/estimatr/reference/lm_robust.html)
   fits, which use the unconditional variance with *estimatr* 2.1.0 or
   later, since it provides
-  [`sandwich::estfun()`](https://rdrr.io/pkg/sandwich/man/estfun.html)
-  and [`sandwich::bread()`](https://rdrr.io/pkg/sandwich/man/bread.html)
+  [`sandwich::estfun()`](https://zeileis.codeberg.page/sandwich/reference/estfun.html)
+  and
+  [`sandwich::bread()`](https://zeileis.codeberg.page/sandwich/reference/bread.html)
   methods for them.
 
 - [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) and
@@ -306,7 +307,7 @@
   is supplied to
   [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md), in
   which case it is passed as the type to
-  [`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html).
+  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html).
   Supplying `cluster` with any other string besides `"unconditional"`,
   `"conditional"`, `"boot"`, and `"fwb"`, or when `vcov` is a function
   or formula, now gives an error. Previously, these were ignored and the

@@ -92,10 +92,10 @@ shift_curve(
   CR2 small-sample adjustment is used when it is available (see
   Details). When `vcov` is `"conditional"`, the covariance matrix of the
   model coefficients is computed using
-  [`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html)
+  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
   with its default type; `vcov` can also be `"HC0"`, `"HC1"`, `"HC2"`,
   or `"HC3"` to request that type from
-  [`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html)
+  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
   (`"HC2"` and `"HC3"` are available only for
   [`lm()`](https://rdrr.io/r/stats/lm.html) and
   [`glm()`](https://rdrr.io/r/stats/glm.html) models). Other strings and

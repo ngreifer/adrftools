@@ -4,16 +4,16 @@
 
 The average dose-response function (ADRF), \\\theta\_\text{ADRF}(a) =
 E\[Y(a)\]\\, describes the expected outcome if every unit in the
-population received treatment value \\a\\. Estimating it requires that
-every unit could have received every treatment value in the range of the
-ADRF, which is a strong requirement when the treatment is strongly
-related to the covariates. For example, if children from low-income
-households rarely have low blood lead levels, the ADRF at low blood lead
-levels depends on what the outcome model predicts for low-income
-children at blood lead levels few such children have, which involves
-extrapolation from the model rather than information in the data
-([Lundberg and Brand 2026](#ref-lundbergCausalInferenceContinuous2026)).
-See
+population were to receive a given treatment value \\a\\. Estimating it
+requires that every unit could have received every treatment value in
+the range of the ADRF, which is a strong requirement when the treatment
+is strongly related to the covariates. For example, if children from
+low-income households rarely have low blood lead levels, the ADRF at low
+blood lead levels depends on what the outcome model predicts for
+low-income children at blood lead levels few such children have, which
+involves extrapolation from the model rather than information in the
+data ([Lundberg and Brand
+2026](#ref-lundbergCausalInferenceContinuous2026)). See
 [`vignette("adrftools")`](https://ngreifer.github.io/adrftools/articles/adrftools.md)
 for estimating and characterizing the ADRF itself.
 
@@ -452,8 +452,8 @@ section “Additional Scenarios” below.
 
 [`vignette("adrftools")`](https://ngreifer.github.io/adrftools/articles/adrftools.md)
 describes other ways of summarizing the effect of a continuous
-treatment, in particular the average marginal effect function (AMEF),
-the derivative of the ADRF, and the slope of the linear projection of
+treatment, in particular, the average marginal effect function (AMEF;
+the derivative of the ADRF) and the slope of the linear projection of
 the ADRF. These are related to the ADE but answer different questions.
 
 The AMEF at a treatment value \\a\\ averages the slope of the outcome at
@@ -808,11 +808,12 @@ sc_bll_cap_ref(shift = log(c(3.5, 5, 10))) |>
 ## Reference: shift = 3.4012 | Null value: 0
 ```
 
-Capping blood lead levels at 3.5 μg/dL would increase the average Math
-score by an estimated 0.128 points. Positivity is a concern here as
-well: a low cap moves children with high blood lead levels to values
-that may be rare among children with their characteristics, and the
-estimates for those children rely on the outcome model.
+Capping log blood lead levels at 1.2528 (i.e., capping blood lead levels
+at 3.5 μg/dL) would increase the average Math score by an estimated
+0.128 points compared to no cap. Positivity is a concern here as well: a
+low cap moves children with high blood lead levels to values that may be
+rare among children with their characteristics, and the estimates for
+those children rely on the outcome model.
 [`ade()`](https://ngreifer.github.io/adrftools/reference/ade.md) cannot
 be used with this shift curve because a shift of 0 does not leave every
 child’s treatment unchanged.

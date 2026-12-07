@@ -79,7 +79,9 @@ adrf_bll
 #>  - response: Math
 #>  - treatment: logBLL
 #>    + range: -0.3567 to 2.4248
-#>  - inference: unconditional
+#>    + grid points: 51
+#>  - sample size: 2,521
+#>  - inference: unconditional (HC2)
 ```
 
 We can plot the ADRF using
@@ -242,7 +244,8 @@ compute the shift curve using
 [`shift_curve()`](https://ngreifer.github.io/adrftools/reference/shift_curve.md),
 which works like
 [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) but
-takes the size of the shift as its argument:
+takes the size of the shift as its argument (by default, half a standard
+deviation of the treatment):
 
 ``` r
 
@@ -253,9 +256,11 @@ plot(sc_bll)
 
 ![](reference/figures/README-unnamed-chunk-13-1.png)
 
-By default, the shifts range from half a standard deviation of the
-treatment below to half a standard deviation above the value each unit
-received. We can compute the ADE from the shift curve using
+Each point on the curve corresponds to the predicted mean of the outcome
+across the entire sample were each unit’s treatment changed by the given
+amount.
+
+We can compute the ADE from the shift curve using
 [`ade()`](https://ngreifer.github.io/adrftools/reference/ade.md) and
 perform inference on it using
 [`summary()`](https://rdrr.io/r/base/summary.html):
@@ -280,7 +285,8 @@ summary(ade_bll)
 
 The ADE of -.553 indicates that increasing every child’s `logBLL` by a
 small amount would change the expected value of `Math` by approximately
--.553 times the size of that increase. See
+-.553 times the size of that increase. This is one way to summarize the
+overall effect of `logBLL` on `Math`. See
 [`vignette("shift-effects")`](https://ngreifer.github.io/adrftools/articles/shift-effects.md)
 for more information on shift curves and the ADE, including the effects
 of specific shifts, other kinds of shifts, and how the ADE relates to
