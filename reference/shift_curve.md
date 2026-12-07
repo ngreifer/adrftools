@@ -92,10 +92,10 @@ shift_curve(
   CR2 small-sample adjustment is used when it is available (see
   Details). When `vcov` is `"conditional"`, the covariance matrix of the
   model coefficients is computed using
-  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
+  [`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html)
   with its default type; `vcov` can also be `"HC0"`, `"HC1"`, `"HC2"`,
   or `"HC3"` to request that type from
-  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html)
+  [`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html)
   (`"HC2"` and `"HC3"` are available only for
   [`lm()`](https://rdrr.io/r/stats/lm.html) and
   [`glm()`](https://rdrr.io/r/stats/glm.html) models). Other strings and
@@ -110,11 +110,13 @@ shift_curve(
   [`MASS::polr()`](https://rdrr.io/pkg/MASS/man/polr.html) models), in
   which case the type
   [`marginaleffects::predictions()`](https://rdrr.io/pkg/marginaleffects/man/predictions.html)
-  uses by default for the model is used; for multinomial and ordinal
-  models, both give the probability of each category of the outcome.
-  Other options might include `"link"` for the linear predictor or, for
-  some ordinal models, `"mean"` for the expected value of the outcome.
-  This argument is ignored for `lm` objects.
+  uses by default for the model is used (or `"probability"` for
+  `fastglm::fastglm_multinom()` models, which *marginaleffects* does not
+  support); for multinomial and ordinal models, both give the
+  probability of each category of the outcome. Other options might
+  include `"link"` for the linear predictor or, for some ordinal models,
+  `"mean"` for the expected value of the outcome. This argument is
+  ignored for `lm` objects.
 
 - outcome:
 

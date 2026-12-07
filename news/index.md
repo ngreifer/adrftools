@@ -178,10 +178,20 @@
   for families with an estimated dispersion (e.g.,
   [`gaussian()`](https://rdrr.io/r/stats/family.html)), because the
   bread *sandwich* computes for these models leaves out the dispersion
-  that its estimating functions divide by. Models with extended
-  families, such as
+  that its estimating functions divide by. They were also incorrect for
+  families with a non-canonical link (e.g., `Gamma("log")` or
+  `binomial("probit")`), whose stored working weights and residuals do
+  not give the scores. Models with extended families, such as
   [`mgcv::nb()`](https://rdrr.io/pkg/mgcv/man/negbin.html), now use the
   conditional variance with a warning.
+
+- Fixed a bug in
+  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) in
+  which unconditional standard errors for weighted
+  [`MASS::rlm()`](https://rdrr.io/pkg/MASS/man/rlm.html) fits were
+  incorrect and depended on the scale of the weights, because
+  *sandwich*’s methods for these fits do not use the weights the way
+  `rlm()` does.
 
 - Error messages now use *arg*, which is a new dependency.
 
@@ -229,10 +239,16 @@
   [`estimatr::lm_robust()`](https://declaredesign.org/r/estimatr/reference/lm_robust.html)
   fits, which use the unconditional variance with *estimatr* 2.1.0 or
   later, since it provides
-  [`sandwich::estfun()`](https://zeileis.codeberg.page/sandwich/reference/estfun.html)
-  and
-  [`sandwich::bread()`](https://zeileis.codeberg.page/sandwich/reference/bread.html)
+  [`sandwich::estfun()`](https://rdrr.io/pkg/sandwich/man/estfun.html)
+  and [`sandwich::bread()`](https://rdrr.io/pkg/sandwich/man/bread.html)
   methods for them.
+
+- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) and
+  [`shift_curve()`](https://ngreifer.github.io/adrftools/reference/shift_curve.md)
+  now support multinomial logit models fit with
+  `fastglm::fastglm_multinom()` (*fastglm* 0.1.5 and later), with the
+  probability of each category as the default `type` and the
+  unconditional variance computed from the scores of the model.
 
 - Fixed a bug in
   [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) in
@@ -290,7 +306,7 @@
   is supplied to
   [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md), in
   which case it is passed as the type to
-  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html).
+  [`sandwich::vcovCL()`](https://rdrr.io/pkg/sandwich/man/vcovCL.html).
   Supplying `cluster` with any other string besides `"unconditional"`,
   `"conditional"`, `"boot"`, and `"fwb"`, or when `vcov` is a function
   or formula, now gives an error. Previously, these were ignored and the
