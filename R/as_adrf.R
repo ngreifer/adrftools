@@ -246,9 +246,9 @@ as_adrf.clarify_adrf <- function(x, family = NULL, response = NULL, ...) {
     return(NULL)
   }
 
-  fam <- try(.clean_family(fam), silent = TRUE)
+  fam <- rlang::try_fetch(.clean_family(fam), error = function(e) NULL)
 
-  if (null_or_error(fam)) {
+  if (is_null(fam)) {
     return(NULL)
   }
 

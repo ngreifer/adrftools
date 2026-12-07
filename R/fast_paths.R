@@ -56,20 +56,20 @@
     return(NULL)
   }
 
-  prop <- try(suppressWarnings({
+  prop <- rlang::try_fetch(suppressWarnings({
     .jacobian_proposal(x, data_grid = data_grid, b = b, type = type,
                        outcome = outcome, pred = phat, g = g_one, w = w_one)
-  }), silent = TRUE)
+  }), error = function(e) NULL)
 
-  if (null_or_error(prop)) {
+  if (is_null(prop)) {
     return(NULL)
   }
 
-  ok <- try(suppressWarnings({
+  ok <- rlang::try_fetch(suppressWarnings({
     .jacobian_matches(prop, x = x, b = b, phat = phat, se_b = se_b,
                       data_grid = data_grid, type = type, outcome = outcome,
                       g = g, w = w, mean_fun = mean_fun, ...)
-  }), silent = TRUE)
+  }), error = function(e) NULL)
 
   if (!isTRUE(ok)) {
     return(NULL)
@@ -399,11 +399,11 @@
     return(NULL)
   }
 
-  prop <- try(suppressWarnings({
+  prop <- rlang::try_fetch(suppressWarnings({
     .posterior_glm_proposal(x, model_data = model_data, type = type)
-  }), silent = TRUE)
+  }), error = function(e) NULL)
 
-  if (null_or_error(prop)) {
+  if (is_null(prop)) {
     return(NULL)
   }
 
@@ -439,11 +439,11 @@
                      packages = .worker_packages(x),
                      local = !.prepare_for_workers(x))
 
-  ok <- try(suppressWarnings({
+  ok <- rlang::try_fetch(suppressWarnings({
     all(vapply(seq_along(chk), function(i) {
       .draws_match(.means_at(cf[[chk[i]]]), orig[[i]])
     }, logical(1L)))
-  }), silent = TRUE)
+  }), error = function(e) NULL)
 
   if (!isTRUE(ok)) {
     return(NULL)

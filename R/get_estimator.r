@@ -20,7 +20,7 @@
 
   nd <- ss(data_grid, rows)
 
-  fast_ok <- try({
+  fast_ok <- rlang::try_fetch({
     beta <- marginaleffects::get_coef(x)
     aliased <- is.na(beta)
 
@@ -43,7 +43,7 @@
         isTRUE(all.equal(unname(p), unname(fast), tolerance = 1e-8,
                          check.attributes = FALSE))
     }
-  }, silent = TRUE)
+  }, error = function(e) NULL)
 
   if (!isTRUE(fast_ok)) {
     return("default")
@@ -59,15 +59,16 @@
 .grid_offset <- function(x, data, model_data = NULL) {
   off <- 0
 
-  tt <- try(get_tt(x, model_data), silent = TRUE)
+  tt <- rlang::try_fetch(get_tt(x, model_data), error = function(e) NULL)
 
   # The model frame of the whole grid is built only when the formula has an
   # offset() term
-  if (!null_or_error(tt) && !is_null(.attr(tt, "offset"))) {
-    mf <- try(stats::model.frame(tt, data = data, na.action = stats::na.pass),
-              silent = TRUE)
+  if (!is_null(tt) && !is_null(.attr(tt, "offset"))) {
+    mf <- rlang::try_fetch({
+      stats::model.frame(tt, data = data, na.action = stats::na.pass)
+    }, error = function(e) NULL)
 
-    if (!null_or_error(mf)) {
+    if (!is_null(mf)) {
       o <- stats::model.offset(mf)
 
       if (!is_null(o)) {
@@ -76,10 +77,12 @@
     }
   }
 
-  call_off <- try(stats::getCall(x)[["offset"]], silent = TRUE)
+  call_off <- rlang::try_fetch(stats::getCall(x)[["offset"]],
+                               error = function(e) NULL)
 
-  if (!null_or_error(call_off) && !is_null(call_off)) {
-    env <- try(environment(stats::formula(x)), silent = TRUE)
+  if (!is_null(call_off)) {
+    env <- rlang::try_fetch(environment(stats::formula(x)),
+                            error = function(e) NULL)
 
     if (!is.environment(env)) {
       env <- globalenv()
@@ -286,29 +289,38 @@
 # marginaleffects::get_predict() accepts it for the model, and otherwise the
 # type marginaleffects::predictions() uses by default for the model (e.g.,
 # "probs" for MASS::polr() models, which give the probability of each category
-# of the outcome). `nd` is one row of the data.
+# of the outcome). `nd` is one row of the data. Multinomial models fit with
+# fastglm::fastglm_multinom() are not supported by marginaleffects, and their
+# predict() method calls the probabilities "probability".
 .default_type <- function(x, nd) {
   if (inherits(x, c("lm", "stan4bartFit", "bart"))) {
     return("response")
   }
 
-  p <- try(marginaleffects::get_predict(x, newdata = nd, type = "response"),
-           silent = TRUE)
+  if (inherits(x, "fastglm_multinom")) {
+    return("probability")
+  }
 
-  if (!null_or_error(p)) {
+  p <- rlang::try_fetch({
+    marginaleffects::get_predict(x, newdata = nd, type = "response")
+  }, error = function(e) NULL)
+
+  if (!is_null(p)) {
     return("response")
   }
 
-  p <- try(marginaleffects::predictions(x, newdata = nd, vcov = FALSE),
-           silent = TRUE)
+  p <- rlang::try_fetch({
+    marginaleffects::predictions(x, newdata = nd, vcov = FALSE)
+  }, error = function(e) NULL)
 
-  if (null_or_error(p)) {
+  if (is_null(p)) {
     return("response")
   }
 
-  type <- try(marginaleffects::components(p, "type"), silent = TRUE)
+  type <- rlang::try_fetch(marginaleffects::components(p, "type"),
+                           error = function(e) NULL)
 
-  if (null_or_error(type) || !rlang::is_string(type)) {
+  if (is_null(type) || !rlang::is_string(type)) {
     return("response")
   }
 

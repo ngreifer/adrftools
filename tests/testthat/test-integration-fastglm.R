@@ -184,3 +184,126 @@ test_that("fastglm_ordinal() fits refuse the delta method and can be bootstrappe
   expect_equal(get_est(a), as.vector(t(probs)), tolerance = 1e-10)
   expect_true(all(is.finite(get_se(a)) & get_se(a) > 0))
 })
+
+# Multinomial fits are new in fastglm 0.1.5, and their predict() method calls
+# the probabilities "probability"
+fastglm_multinom_fit <- function(d, weighted = FALSE, firth = FALSE) {
+  d$Math_c <- factor(d$Math_c, ordered = FALSE)
+
+  if (weighted) {
+    fastglm::fastglm_multinom(Math_c ~ logBLL + Male + PIR, data = d,
+                              weights = wt, tol = 1e-12, firth = firth)
+  }
+  else {
+    fastglm::fastglm_multinom(Math_c ~ logBLL + Male + PIR, data = d,
+                              tol = 1e-12, firth = firth)
+  }
+}
+
+test_that("fastglm_multinom() fits give the estimates and conditional variance of fastglm_average()", {
+  skip_if_not_installed("fastglm", "0.1.5")
+
+  d <- fastglm_data()
+  fit <- fastglm_multinom_fit(d)
+
+  # No `type`: the probability of each category
+  a <- adrf(fit, treat = "logBLL", n = 3, range = c(0, 2), vcov = "conditional")
+
+  expect_identical(as.character(attr(a, ".by_grid")[["outcome"]]),
+                   levels(d$Math_c))
+
+  ref <- lapply(get_values(a), function(v) {
+    d$logBLL <- v
+    fastglm::fastglm_average(fit, newdata = d)
+  })
+
+  # Estimates are ordered by category, then treatment value
+  expect_equal(get_est(a), as.vector(t(sapply(ref, `[[`, "estimate"))),
+               tolerance = 1e-10)
+  expect_equal(get_se(a), as.vector(t(sapply(ref, `[[`, "std.error"))),
+               tolerance = 1e-5)
+})
+
+test_that("fastglm_multinom() scores give fastglm's HC0 covariance and the unconditional variance", {
+  skip_if_not_installed("fastglm", "0.1.5")
+
+  d <- fastglm_data()
+
+  # Weighted, because sandwich's estfun() for nnet::multinom() fits drops the
+  # weights, and the scores here must not
+  fit_w <- fastglm_multinom_fit(d, weighted = TRUE)
+  eb <- adrftools:::.fastglm_multinom_estfun_bread(fit_w)
+  n <- nrow(eb$ef)
+
+  expect_identical(colnames(eb$ef), names(coef(fit_w)))
+  expect_lt(max(abs(colSums(eb$ef))), 1e-8)
+  expect_equal(eb$br %*% crossprod(eb$ef) %*% eb$br / n^2,
+               fastglm::fastglm_vcov(fit_w, type = "HC0"),
+               tolerance = 1e-10, ignore_attr = TRUE)
+
+  # Bias-reduced estimates do not solve the score equations, so these fits
+  # fall back to the conditional variance
+  expect_null(adrftools:::.fastglm_multinom_estfun_bread(fastglm_multinom_fit(d, firth = TRUE)))
+
+  # The unconditional variance against a hand computation from the scores,
+  # with the HC1 adjustment, since the leverages are not available
+  fit <- fastglm_multinom_fit(d)
+  a <- suppressMessages(adrf(fit, treat = "logBLL", n = 3, range = c(0, 2)))
+  vals <- get_values(a)
+
+  expect_output(print(a), "unconditional \\(HC1\\)")
+
+  preds_at <- function(b) {
+    m <- marginaleffects::set_coef(fit, b)
+
+    lapply(vals, function(v) {
+      d$logBLL <- v
+      predict(m, newdata = d, type = "probability")
+    })
+  }
+
+  # By category, then treatment value
+  est_fun <- function(b) {
+    vapply(preds_at(b), colMeans, numeric(4L)) |> t() |> as.vector()
+  }
+
+  b0 <- coef(fit)
+  G <- vapply(seq_along(b0), function(j) {
+    h <- 1e-6 * max(abs(b0[j]), 1)
+    bp <- bm <- b0
+    bp[j] <- b0[j] + h / 2
+    bm[j] <- b0[j] - h / 2
+    (est_fun(bp) - est_fun(bm)) / h
+  }, numeric(length(get_est(a))))
+
+  eb <- adrftools:::.fastglm_multinom_estfun_bread(fit)
+  n <- nrow(eb$ef)
+  infl <- tcrossprod(eb$ef, eb$br) * sqrt(n / (n - length(b0)))
+
+  P <- do.call("cbind", lapply(preds_at(b0), identity))
+  P <- P[, order(rep(seq_len(4L), times = length(vals)))]
+
+  S <- tcrossprod(infl, G) + sweep(P, 2L, est_fun(b0))
+
+  expect_equal(get_est(a), est_fun(b0), tolerance = 1e-10)
+  expect_equal(get_vcov(a), crossprod(S) / n^2, tolerance = 1e-5,
+               ignore_attr = TRUE)
+})
+
+test_that("fastglm_nb() formula fits give the variances of the same MASS::glm.nb() fit", {
+  # fastglm_nb() takes a formula from fastglm 0.1.5
+  skip_if_not_installed("fastglm", "0.1.5")
+  skip_if_not_installed("MASS")
+
+  d <- fastglm_data()
+  f <- fastglm::fastglm_nb(Math ~ logBLL * Male + PIR, data = d)
+  g <- MASS::glm.nb(Math ~ logBLL * Male + PIR, data = d)
+
+  for (v in c("conditional", "unconditional")) {
+    a_f <- adrf(f, treat = "logBLL", n = 3, range = c(0, 2), vcov = v)
+    a_g <- adrf(g, treat = "logBLL", n = 3, range = c(0, 2), vcov = v)
+
+    expect_equal(get_est(a_f), get_est(a_g), tolerance = 1e-8)
+    expect_equal(get_vcov(a_f), get_vcov(a_g), tolerance = 1e-6)
+  }
+})

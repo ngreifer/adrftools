@@ -9,7 +9,7 @@
 #' @param cluster an optional data frame or one-sided formula with the clustering terms for cluster-robust inference. When `vcov` is `"unconditional"`, the CR2 small-sample adjustment is used when it is available (see Details). When `vcov` is `"conditional"`, the covariance matrix of the model coefficients is computed using [sandwich::vcovCL()] with its default type; `vcov` can also be `"HC0"`, `"HC1"`, `"HC2"`, or `"HC3"` to request that type from [sandwich::vcovCL()] (`"HC2"` and `"HC3"` are available only for `lm()` and `glm()` models). Other strings and functions supplied to `vcov` cannot be used with `cluster`.
 #' @param range numeric; a numeric vector corresponding either to the lower and upper bounds of the treatment values for which to compute the effect curve or a single number corresponding to the middle quantile of the treatment. Default is .95 to use the .025 and .975 quantiles of the treatment. See Details.
 #' @param n integer specifying the number of equally spaced grid points on which to compute the effect curve anchor points. Must be between 2 and 1000. Default is 51; higher numbers increase computation time and size of the resulting object but improve accuracy.
-#' @param type character string indicating the type of prediction. Passed to [marginaleffects::get_predict()]. When not supplied, `"response"` is used for predictions on the scale of the outcome variable, unless the model does not allow it (e.g., `MASS::polr()` models), in which case the type [marginaleffects::predictions()] uses by default for the model is used; for multinomial and ordinal models, both give the probability of each category of the outcome. Other options might include `"link"` for the linear predictor or, for some ordinal models, `"mean"` for the expected value of the outcome. This argument is ignored for `lm` objects.
+#' @param type character string indicating the type of prediction. Passed to [marginaleffects::get_predict()]. When not supplied, `"response"` is used for predictions on the scale of the outcome variable, unless the model does not allow it (e.g., `MASS::polr()` models), in which case the type [marginaleffects::predictions()] uses by default for the model is used (or `"probability"` for `fastglm::fastglm_multinom()` models, which *marginaleffects* does not support); for multinomial and ordinal models, both give the probability of each category of the outcome. Other options might include `"link"` for the linear predictor or, for some ordinal models, `"mean"` for the expected value of the outcome. This argument is ignored for `lm` objects.
 #' @param outcome optional; for models that give a separate prediction for each category of the outcome (e.g., multinomial and ordinal models), a character vector naming the categories for which to compute the effect curve. Default is to compute the effect curve for every category. See the section *Categorical outcomes* in Details of [adrf()].
 #' @param data an optional data frame containing the observations originally used to fit the outcome model supplied to `x`. This is needed when the dataset cannot be recovered from the model (e.g., when the model was fit inside a function or is not supported by \pkg{insight}), and it is used to find variables named in `subset`, `by`, `wts`, and `cluster` that are not in the dataset used to fit the model. In most cases, this does not need to be supplied.
 #' @param subset an optional logical expression indicating the subset of data to use for estimation. Will be evaluated in the environment of the original dataset supplied to the model fitting function. Can also be a vector of row numbers or row names; logical vectors and row numbers refer to the units used to fit the model (i.e., excluding any dropped because of missing values), and row names refer to the original dataset.
@@ -1087,22 +1087,6 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
 
     out[["est"]] <- .fmean(phat, g = cross_id, w = wi)
 
-    if (!inherits(x, "svyglm")) {
-      # bread() is scaled by the number of units with nonzero model weights,
-      # but `S` is averaged over every row of estfun(), including units with
-      # zero model weights, so the scales are matched
-      n_bread <- try(stats::nobs(x), silent = TRUE)
-
-      if (!null_or_error(n_bread) && is_number(n_bread) &&
-          n_bread > 0 && n_bread < fnrow(infl)) {
-        infl <- infl * fnrow(infl) / n_bread
-
-        if (!is_null(cl_list[["infl_cl"]])) {
-          cl_list[["infl_cl"]] <- lapply(cl_list[["infl_cl"]], `*`, fnrow(infl) / n_bread)
-        }
-      }
-    }
-
     S <- tcrossprod(infl, gr)
 
     if (ni > 1L) {
@@ -1130,26 +1114,8 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
       }
     }
 
-    out[["vcov"]] <- {
-      if (inherits(x, "svyglm")) .svyglm_vcov(x, S)
-      else if (is_null(cl_list)) crossprod(S / fnrow(S))
-      else {
-        V <- Reduce("+", lapply(seq_along(cl_list[["cluster"]]), function(j) {
-          # With the CR2 adjustment, each clustering term has its own adjusted
-          # influence on the coefficients
-          S_j <- {
-            if (is_null(cl_list[["infl_cl"]])) S
-            else S + tcrossprod(cl_list[["infl_cl"]][[j]] - infl, gr)
-          }
-
-          crossprod(fsum(S_j, cl_list[["cluster"]][[j]]) / fnrow(S)) * cl_list[["adj"]][j]
-        }))
-
-        # Multiway clustering can give negative eigenvalues
-        if (length(cl_list[["cluster"]]) > 1L) .clip_psd(V)
-        else V
-      }
-    }
+    out[["vcov"]] <- .unconditional_vcov(x, S, infl = infl, gr = gr,
+                                         cl_list = cl_list)
   }
   else {
     V <- marginaleffects::get_vcov(x, vcov = vcov)

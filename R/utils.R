@@ -306,7 +306,6 @@ is_count <- function(x) {
   # like `%||%` but works for non-NULL length 0 objects
   if (is_null(x)) y else x
 }
-null_or_error <- function(x) {is_null(x) || inherits(x, "try-error")}
 .attr <- function(x, which, exact = TRUE) {
   attr(x, which, exact = exact)
 }

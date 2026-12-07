@@ -719,9 +719,10 @@ print.anova.curve_projection <- function(x, digits = max(4L, getOption("digits")
 .is_identity_transform <- function(transform) {
   v <- c(-2, .3, 5)
 
-  tv <- try(suppressWarnings(transform$transform(v)), silent = TRUE)
+  tv <- rlang::try_fetch(suppressWarnings(transform$transform(v)),
+                         error = function(e) NULL)
 
-  !null_or_error(tv) && isTRUE(all.equal(tv, v))
+  !is_null(tv) && isTRUE(all.equal(tv, v))
 }
 
 .nls_fit <- function(x, y, w = NULL, offset = 0, transform, start = NULL,

@@ -594,10 +594,12 @@ print.summary.effect_curve <- function(x, digits = max(4L, getOption("digits") -
     else -sum(h) / (2 * q)
   }
 
-  root <- try(uniroot(function(z) K1(z) - q, lower = lower, upper = upper,
-                      tol = 1e-12)$root, silent = TRUE)
+  root <- rlang::try_fetch({
+    uniroot(function(z) K1(z) - q, lower = lower, upper = upper,
+            tol = 1e-12)$root
+  }, error = function(e) NULL)
 
-  if (null_or_error(root) || abs(root) < 1e-4) {
+  if (is_null(root) || abs(root) < 1e-4) {
     return(NA_real_)
   }
 

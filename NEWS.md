@@ -33,7 +33,9 @@ adrftools News and Updates
 
 * With `cluster`, the unconditional variance in `adrf()` now uses the CR2 adjustment described by Pustejovsky and Tipton (2018), the clustered analog of HC2, for `lm()` and `glm()` models, in place of the $G/(G-1)$ adjustment. Other models use the CR1 adjustment, $\frac{G}{G-1}\frac{n-1}{n-p}$, with a message.
 
-* Fixed a bug in `adrf()` in which unconditional standard errors for models fit with `mgcv::gam()` or `mgcv::bam()` were too small for families with an estimated dispersion (e.g., `gaussian()`), because the bread *sandwich* computes for these models leaves out the dispersion that its estimating functions divide by. Models with extended families, such as `mgcv::nb()`, now use the conditional variance with a warning.
+* Fixed a bug in `adrf()` in which unconditional standard errors for models fit with `mgcv::gam()` or `mgcv::bam()` were too small for families with an estimated dispersion (e.g., `gaussian()`), because the bread *sandwich* computes for these models leaves out the dispersion that its estimating functions divide by. They were also incorrect for families with a non-canonical link (e.g., `Gamma("log")` or `binomial("probit")`), whose stored working weights and residuals do not give the scores. Models with extended families, such as `mgcv::nb()`, now use the conditional variance with a warning.
+
+* Fixed a bug in `adrf()` in which unconditional standard errors for weighted `MASS::rlm()` fits were incorrect and depended on the scale of the weights, because *sandwich*'s methods for these fits do not use the weights the way `rlm()` does.
 
 * Error messages now use *arg*, which is a new dependency.
 
@@ -44,6 +46,8 @@ adrftools News and Updates
 * `adrf()` now finds the dataset used to fit the model when the model's formula was created in another environment (e.g., passed to the fitting function as a variable), using the dataset stored in the fit (e.g., by `glm()`) or the dataset of that name in the function from which `adrf()` is called. Previously, `data` had to be supplied when the formula contained transformed variables (e.g., from `poly()`).
 
 * Fixed a bug in `adrf()` in which models fit with a weight of zero for some units gave an error. This includes `estimatr::lm_robust()` fits, which use the unconditional variance with *estimatr* 2.1.0 or later, since it provides `sandwich::estfun()` and `sandwich::bread()` methods for them.
+
+* `adrf()` and `shift_curve()` now support multinomial logit models fit with `fastglm::fastglm_multinom()` (*fastglm* 0.1.5 and later), with the probability of each category as the default `type` and the unconditional variance computed from the scores of the model.
 
 * Fixed a bug in `adrf()` in which standard errors were 0 for count models fit with `fastglm::fastglm_hurdle()`, `fastglm::fastglm_zi()`, and `fastglm::fastglm_twopart()`. More generally, the delta method now gives an error for models whose predictions do not change when their coefficients are set by `marginaleffects::set_coef()` (e.g., `fastglm::fastglm_ordinal()` models), which previously also had standard errors of 0; the bootstrap can be used for these models instead.
 

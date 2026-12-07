@@ -394,3 +394,71 @@ test_that("print() and as.data.frame() treat the categories of the outcome apart
   expect_identical(as.character(unique(d_hi$outcome)), "hi")
   expect_equal(d_hi$estimate, get_est(a)[13:18], tolerance = 1e-12)
 })
+
+test_that("weighted ordinal and multinomial fits have the unconditional variance of the WeightIt fits", {
+  skip_if_not_installed("patrick")
+  skip_if_not_installed("WeightIt")
+
+  patrick::with_parameters_test_that(
+    "{model}",
+    {
+      skip_if_not_installed(pkg)
+
+      d_w <- transform(d_cat, Mo = ordered(M3), w = MEC_wt / mean(MEC_wt))
+
+      # polr() warns about non-integer weights in the glm() for its starting
+      # values
+      fit <- suppressWarnings(switch(model,
+        polr = MASS::polr(Mo ~ logBLL + PIR + Male, data = d_w, weights = w,
+                          Hess = TRUE),
+        clm = ordinal::clm(Mo ~ logBLL + PIR + Male, data = d_w, weights = w),
+        multinom = nnet::multinom(M3 ~ logBLL + PIR + Male, data = d_w,
+                                  weights = w, trace = FALSE, reltol = 1e-12)))
+
+      fit_w <- {
+        if (model == "multinom") {
+          WeightIt::multinom_weightit(M3 ~ logBLL + PIR + Male, data = d_w,
+                                      weights = w)
+        }
+        else {
+          WeightIt::ordinal_weightit(Mo ~ logBLL + PIR + Male, data = d_w,
+                                     weights = w)
+        }
+      }
+
+      # The HC1 adjustment for both, since the leverages of these fits cannot
+      # be found
+      local_mocked_bindings(.hat_values = function(...) NULL)
+
+      a <- suppressMessages(adrf(fit, treat = "logBLL", n = 3, range = c(0, 2),
+                                 data = d_w))
+      a_w <- suppressMessages(adrf(fit_w, treat = "logBLL", n = 3,
+                                   range = c(0, 2), data = d_w))
+
+      expect_equal(get_est(a), get_est(a_w), tolerance = 1e-4)
+      expect_equal(sqrt(diag(get_vcov(a))), sqrt(diag(get_vcov(a_w))),
+                   tolerance = 1e-4)
+    },
+    patrick::cases(
+      list(model = "polr", pkg = "MASS"),
+      list(model = "clm", pkg = "ordinal"),
+      list(model = "multinom", pkg = "nnet")
+    )
+  )
+})
+
+test_that("clm() fits with zero weights use the conditional variance", {
+  skip_if_not_installed("ordinal")
+
+  # ordinal::clm() drops these units from its fitted values but not from its
+  # model frame, which sandwich::estfun() does not account for
+  d_w <- transform(d_cat, Mo = ordered(M3),
+                   w = MEC_wt / mean(MEC_wt) * (seq_len(nrow(d_cat)) %% 10L != 0L))
+
+  fit <- ordinal::clm(Mo ~ logBLL + PIR + Male, data = d_w, weights = w)
+
+  expect_warning(a <- adrf(fit, treat = "logBLL", n = 3, range = c(0, 2),
+                           data = d_w),
+                 "cannot be \"unconditional\"")
+  expect_identical(as.vector(attr(a, ".vcov_type")), "conditional")
+})

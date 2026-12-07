@@ -44,6 +44,8 @@ Suggests:
     fastglm (>= 0.1.3),
     fixest,
     mgcv,
+    nnet,
+    ordinal,
     rstanarm,
     stan4bart
 License: GPL (>=2)
@@ -54,4 +56,4 @@ VignetteBuilder: knitr
 LazyData: true
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2

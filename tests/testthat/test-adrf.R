@@ -1365,6 +1365,37 @@ test_that("unconditional variance of a gam() fit without smooths equals that of 
   expect_equal(get_vcov(a_gam), get_vcov(a_lm), tolerance = 1e-8)
 })
 
+test_that("unconditional variance of a gam() fit without smooths equals that of glm() with a non-canonical link", {
+  skip_if_not_installed("mgcv")
+  skip_if_not_installed("patrick")
+
+  # For these links, mgcv's full Newton iterations leave `weights` and
+  # `residuals` whose product is not the score
+  d <- transform(nhanes3lead, w = MEC_wt / mean(MEC_wt), Math1 = Math + 1,
+                 bin = as.integer(Math > median(Math)))
+
+  patrick::with_parameters_test_that(
+    "{family$family} ({family$link})",
+    {
+      # Binomial fits warn about non-integer weights
+      fit_glm <- suppressWarnings(glm(f, data = d, weights = w, family = family))
+      fit_gam <- suppressWarnings(mgcv::gam(f, data = d, weights = w,
+                                            family = family))
+
+      a_glm <- adrf(fit_glm, treat = "logBLL", n = 3, range = c(0, 2))
+      a_gam <- suppressMessages(adrf(fit_gam, treat = "logBLL", n = 3,
+                                     range = c(0, 2)))
+
+      # The two fits converge to about 1e-6
+      expect_equal(get_est(a_gam), get_est(a_glm), tolerance = 1e-5)
+      expect_equal(get_vcov(a_gam), get_vcov(a_glm), tolerance = 1e-4)
+    },
+    family = list(Gamma("log"), binomial("probit"), binomial("cloglog")),
+    f = list(Math1 ~ logBLL + Male + PIR, bin ~ logBLL + Male + PIR,
+             bin ~ logBLL + Male + PIR)
+  )
+})
+
 test_that("the influence of the units on the coefficients of a gam() fit matches mgcv's sandwich", {
   skip_if_not_installed("mgcv")
   skip_if_not_installed("patrick")
