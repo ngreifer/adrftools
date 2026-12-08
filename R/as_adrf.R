@@ -47,7 +47,7 @@
 #' # computed with marginaleffects
 #' p <- marginaleffects::avg_predictions(
 #'   fit,
-#'   variables = list(logBLL = seq(-.5, 2, length.out = 51)),
+#'   variables = list(logBLL = seq(-.5, 2, length.out = 21)),
 #'   vcov = "unconditional"
 #' )
 #'

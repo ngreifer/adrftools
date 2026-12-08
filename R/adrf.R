@@ -564,8 +564,29 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
 # prefixes coef() gives the names differ across versions of fastglm (the count
 # part of a two-part fit is "count_" in 0.1.4 and "positive_" in 0.1.5), so
 # `b` is matched to the names get_coef() gives for this fit and the parts are
-# then filled by position.
+# then filled by position. For fastglm_multinom() fits, get_coef() gives the
+# coefficients in the order of `coefficients` but, with insight >= 1.7.0.12,
+# without the category prefixes, so the names repeat once per category and
+# set_coef() would add elements rather than replace them; `b` (with the
+# aliased coefficients dropped or not) fills them by position instead.
 .set_coef <- function(model, b) {
+  if (inherits(model, "fastglm_multinom") && is.numeric(model[["coefficients"]])) {
+    co <- model[["coefficients"]]
+    ok <- !is.na(co)
+
+    if (length(b) == length(co)) {
+      co[] <- b
+      model[["coefficients"]] <- co
+      return(model)
+    }
+
+    if (length(b) == sum(ok)) {
+      co[ok] <- b
+      model[["coefficients"]] <- co
+      return(model)
+    }
+  }
+
   if (!inherits(model, c("fastglm_hurdle", "fastglm_zi")) ||
       !is.list(model[["coefficients"]])) {
     return(marginaleffects::set_coef(model, b))

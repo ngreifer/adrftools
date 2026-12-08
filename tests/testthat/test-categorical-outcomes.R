@@ -426,14 +426,20 @@ test_that("weighted ordinal and multinomial fits have the unconditional variance
         }
       }
 
-      # The HC1 adjustment for both, since the leverages of these fits cannot
-      # be found
-      local_mocked_bindings(.hat_values = function(...) NULL)
+      # The HC1 adjustment for both, since the leverages of the unweighted fits
+      # cannot be found. with_mocked_bindings() rather than
+      # local_mocked_bindings(), whose mock is never removed in a
+      # with_parameters_test_that() inside test_that() and would then apply
+      # to every test file run after this one
+      a_both <- with_mocked_bindings({
+        list(suppressMessages(adrf(fit, treat = "logBLL", n = 3,
+                                   range = c(0, 2), data = d_w)),
+             suppressMessages(adrf(fit_w, treat = "logBLL", n = 3,
+                                   range = c(0, 2), data = d_w)))
+      }, .hat_values = function(...) NULL)
 
-      a <- suppressMessages(adrf(fit, treat = "logBLL", n = 3, range = c(0, 2),
-                                 data = d_w))
-      a_w <- suppressMessages(adrf(fit_w, treat = "logBLL", n = 3,
-                                   range = c(0, 2), data = d_w))
+      a <- a_both[[1L]]
+      a_w <- a_both[[2L]]
 
       expect_equal(get_est(a), get_est(a_w), tolerance = 1e-4)
       expect_equal(sqrt(diag(get_vcov(a))), sqrt(diag(get_vcov(a_w))),

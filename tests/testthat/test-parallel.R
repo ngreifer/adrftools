@@ -26,6 +26,25 @@ run_curve <- function(make) {
        after = stats::runif(3L))
 }
 
+# run_curve() with no workers and then with two, each after set.seed(123). The
+# plan is set and restored here rather than in the test, because on.exit() in a
+# with_parameters_test_that() inside test_that() never runs, and the
+# multisession plan would then apply to every test file run after this one
+run_under_both_plans <- function(make) {
+  old <- future::plan(future::sequential)
+  on.exit(future::plan(old), add = TRUE)
+
+  set.seed(123)
+  one <- run_curve(make)
+
+  skip_if_not(start_two_workers(), "no second worker available")
+
+  set.seed(123)
+  many <- run_curve(make)
+
+  list(one = one, many = many)
+}
+
 test_that("effect curves do not depend on the plan", {
   skip_on_cran()
   skip_if_not_installed("patrick")
@@ -35,16 +54,9 @@ test_that("effect curves do not depend on the plan", {
     {
       skip_if_not_installed(pkg)
 
-      old <- future::plan(future::sequential)
-      on.exit(future::plan(old), add = TRUE)
-
-      set.seed(123)
-      one <- run_curve(make)
-
-      skip_if_not(start_two_workers(), "no second worker available")
-
-      set.seed(123)
-      many <- run_curve(make)
+      res <- run_under_both_plans(make)
+      one <- res[["one"]]
+      many <- res[["many"]]
 
       expect_equal(many[names(many) != "after"], one[names(one) != "after"])
 

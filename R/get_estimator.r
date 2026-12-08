@@ -194,7 +194,7 @@
   else {
     function(data_grid, beta0 = NULL, model, ...) {
       if (!is_null(beta0)) {
-        model <- marginaleffects::set_coef(model, beta0)
+        model <- .set_coef(model, beta0)
       }
 
       .get_predict(model, newdata = data_grid, type = type, outcome = outcome,
