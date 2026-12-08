@@ -258,7 +258,7 @@ fit <- lm(Math ~ poly(logBLL, 5) *
 # computed with marginaleffects
 p <- marginaleffects::avg_predictions(
   fit,
-  variables = list(logBLL = seq(-.5, 2, length.out = 51)),
+  variables = list(logBLL = seq(-.5, 2, length.out = 21)),
   vcov = "unconditional"
 )
 
@@ -273,7 +273,7 @@ adrf1
 #>  - response: Math
 #>  - treatment: logBLL
 #>    + range: -0.5 to 2
-#>    + grid points: 51
+#>    + grid points: 21
 #>  - inference: user-supplied
 #> 
 
@@ -287,11 +287,10 @@ summary(adrf1)
 #> H₀: ADRF is flat for values of logBLL between -0.5 and
 #>     2
 #> 
-#>   P-value
-#>  < 0.0001
+#>  P-value
+#>   0.0002
 #> ───────────────────────────────────────────────────────
 #> Computed using the Imhof approximation
-#>   * Saddlepoint approximation used for p-values below .0001
 
 # AMEF of the converted ADRF
 amef(adrf1)(logBLL = c(0, 1, 2)) |>
@@ -299,9 +298,9 @@ amef(adrf1)(logBLL = c(0, 1, 2)) |>
 #>                       AMEF Estimates
 #> ───────────────────────────────────────────────────────────
 #>  logBLL Estimate Std. Error       z P-value  CI Low CI High
-#>       0  -0.2467     0.4058 -0.6081  0.8675 -1.1964  0.7029
-#>       1  -0.7282     0.2657 -2.7406  0.0167 -1.3501 -0.1063
-#>       2  -1.0602     0.6315 -1.6789  0.2169 -2.5382  0.4178
+#>       0  -0.2468     0.4058 -0.6081  0.8674 -1.1964  0.7029
+#>       1  -0.7283     0.2656 -2.7418  0.0166 -1.3499 -0.1067
+#>       2  -1.0620     0.6362 -1.6694  0.2207 -2.5508  0.4268
 #> ───────────────────────────────────────────────────────────
 #> Inference: user-supplied, simultaneous
 #> Confidence level: 95% (z* = 2.34)

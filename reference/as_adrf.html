@@ -162,7 +162,7 @@
 <span class="r-in"><span><span class="co"># computed with marginaleffects</span></span></span>
 <span class="r-in"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">marginaleffects</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/marginaleffects/man/predictions.html" class="external-link">avg_predictions</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">fit</span>,</span></span>
-<span class="r-in"><span>  variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>logBLL <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">.5</span>, <span class="fl">2</span>, length.out <span class="op">=</span> <span class="fl">51</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  variables <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>logBLL <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">.5</span>, <span class="fl">2</span>, length.out <span class="op">=</span> <span class="fl">21</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  vcov <span class="op">=</span> <span class="st">"unconditional"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
@@ -177,7 +177,7 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span>  - response: Math</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  - treatment: logBLL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    + range: -0.5 to 2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    + grid points: 51</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    + grid points: 21</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  - inference: user-supplied</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
@@ -191,11 +191,10 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> H₀: ADRF is flat for values of logBLL between -0.5 and</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   P-value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  &lt; 0.0001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  P-value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   0.0002</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ───────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-style: italic;">Computed using the Imhof approximation</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="font-style: italic;">* Saddlepoint approximation used for p-values below .0001</span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># AMEF of the converted ADRF</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="amef.html">amef</a></span><span class="op">(</span><span class="va">adrf1</span><span class="op">)</span><span class="op">(</span>logBLL <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
@@ -203,9 +202,9 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span>                       AMEF Estimates</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ───────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  logBLL Estimate Std. Error       z P-value  CI Low CI High</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       0  -0.2467     0.4058 -0.6081  0.8675 -1.1964  0.7029</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       1  -0.7282     0.2657 -2.7406  0.0167 -1.3501 -0.1063</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       2  -1.0602     0.6315 -1.6789  0.2169 -2.5382  0.4178</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       0  -0.2468     0.4058 -0.6081  0.8674 -1.1964  0.7029</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       1  -0.7283     0.2656 -2.7418  0.0166 -1.3499 -0.1067</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       2  -1.0620     0.6362 -1.6694  0.2207 -2.5508  0.4268</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ───────────────────────────────────────────────────────────</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-style: italic;">Inference: user-supplied, simultaneous</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-style: italic;">Confidence level: 95% (z* = 2.34)</span></span>

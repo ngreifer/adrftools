@@ -111,12 +111,12 @@ shift_curve(
   which case the type
   [`marginaleffects::predictions()`](https://rdrr.io/pkg/marginaleffects/man/predictions.html)
   uses by default for the model is used (or `"probability"` for
-  `fastglm::fastglm_multinom()` models, which *marginaleffects* does not
-  support); for multinomial and ordinal models, both give the
-  probability of each category of the outcome. Other options might
-  include `"link"` for the linear predictor or, for some ordinal models,
-  `"mean"` for the expected value of the outcome. This argument is
-  ignored for `lm` objects.
+  [`fastglm::fastglm_multinom()`](https://jaredhuling.org/fastglm/reference/fastglm_multinom.html)
+  models, which *marginaleffects* does not support); for multinomial and
+  ordinal models, both give the probability of each category of the
+  outcome. Other options might include `"link"` for the linear predictor
+  or, for some ordinal models, `"mean"` for the expected value of the
+  outcome. This argument is ignored for `lm` objects.
 
 - outcome:
 

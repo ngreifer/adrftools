@@ -247,9 +247,10 @@
 - [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) and
   [`shift_curve()`](https://ngreifer.github.io/adrftools/reference/shift_curve.md)
   now support multinomial logit models fit with
-  `fastglm::fastglm_multinom()` (*fastglm* 0.1.5 and later), with the
-  probability of each category as the default `type` and the
-  unconditional variance computed from the scores of the model.
+  [`fastglm::fastglm_multinom()`](https://jaredhuling.org/fastglm/reference/fastglm_multinom.html)
+  (*fastglm* 0.1.5 and later), with the probability of each category as
+  the default `type` and the unconditional variance computed from the
+  scores of the model.
 
 - Fixed a bug in
   [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) in
