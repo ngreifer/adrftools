@@ -222,12 +222,26 @@ With `integrate = "empirical"`, the integrals above are weighted by the
 density of the treatment, so the projection is the best approximation to
 the effect curve over the distribution of the treatment rather than over
 its range, and parts of the curve where the treatment is common count
-more than parts where it is sparse. The density is estimated as
-described in
+more than parts where it is sparse. The weighting changes the projection
+only when the projection model does not fit the effect curve exactly,
+which is typical of a summary, so the two options define different
+summaries of the effect curve rather than different estimates of the
+same quantity (Neugebauer & van der Laan, 2007). When `by` was supplied
+to [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md),
+the projection in each subgroup is weighted by the density of the
+treatment in that subgroup, so differences between the subgroups'
+empirical projection coefficients can reflect differences in the
+distribution of the treatment as well as differences in the effect
+curves. Uniform weighting depends on the scale on which the treatment is
+measured (e.g., whether it is log-transformed), whereas empirical
+weighting does not. The density is estimated as described in
 [`summary.effect_curve()`](https://ngreifer.github.io/adrftools/reference/summary.effect_curve.md).
 Because the weighting changes the projection itself,
 [`anova()`](https://rdrr.io/r/stats/anova.html) requires both
-projections to use the same `integrate`.
+projections to use the same `integrate`. See the section *Weighting
+treatment values* in
+[`vignette("adrftools")`](https://ngreifer.github.io/adrftools/articles/adrftools.md)
+for a discussion of how to choose between them.
 
 ### Comparing projection models
 

@@ -290,8 +290,14 @@ the power against different alternatives, differs. Because the effect
 curve is estimated least precisely where the treatment is sparse,
 `integrate = "empirical"` gives the least precise estimates the least
 weight, which can increase power when the treatment is unevenly
-distributed; when it is evenly distributed, the two options give nearly
-the same result.
+distributed, but it also makes the test less sensitive to departures
+from the null hypothesis where few units have treatment values; when the
+treatment is evenly distributed, the two options give nearly the same
+result. Uniform weighting depends on the scale on which the treatment is
+measured (e.g., whether it is log-transformed), whereas empirical
+weighting does not. See the section *Weighting treatment values* in
+[`vignette("adrftools")`](https://ngreifer.github.io/adrftools/articles/adrftools.md)
+for a discussion of how to choose between them.
 
 The density is estimated using
 [`density()`](https://rdrr.io/r/stats/density.html) with the bandwidth

@@ -66,7 +66,7 @@
                         <h4 data-toc-skip class="author">Noah
 Greifer</h4>
             
-            <h4 data-toc-skip class="date">2026-12-08</h4>
+            <h4 data-toc-skip class="date">2026-12-09</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/ngreifer/adrftools/blob/main/vignettes/adrftools.Rmd" class="external-link"><code>vignettes/adrftools.Rmd</code></a></small>
       <div class="d-none name"><code>adrftools.Rmd</code></div>
@@ -580,6 +580,129 @@ estimate’s confidence bands.</p>
 <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, just as for typical linear models.</p>
 </div>
 <div class="section level3">
+<h3 id="weighting-treatment-values">Weighting treatment values<a class="anchor" aria-label="anchor" href="#weighting-treatment-values"></a>
+</h3>
+<p>The test statistic and the projection loss above both integrate over
+the treatment range with every treatment value counted equally. This is
+controlled by the <code>integrate</code> argument to
+<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and <code><a href="../reference/curve_projection.html">curve_projection()</a></code>. The default,
+<code>integrate = "uniform"</code>, gives every value in the range the
+same weight. Setting <code>integrate = "empirical"</code> instead
+weights each treatment value by an estimate of the density of the
+treatment, <span class="math inline">\(f(a)\)</span>, so that, for
+example, the test statistic becomes</p>
+<p><span class="math display">\[
+T=\int_{a_\text{low}}^{a_\text{high}} {\left(\hat{\theta}(a) -
+\hat{P}(a) \right)^2 f(a) \, da}
+\]</span></p>
+<p>with <span class="math inline">\(f(a)\)</span> scaled to integrate to
+1 over the range, and the projection loss is weighted the same way.
+Values of the treatment that many units receive count more than values
+few units receive. Equivalently, empirical weighting is uniform
+weighting on the scale of the treatment’s percentiles rather than on the
+scale of the treatment itself.</p>
+<p>For the omnibus tests, the choice does not change the null
+hypothesis. Because the estimated density is positive throughout the
+range, <span class="math inline">\(T\)</span> is 0 under either option
+only when the effect curve is equal to the projection everywhere in the
+range, so both options test the same hypothesis; they differ in which
+departures from it they are most able to detect. The ADRF is estimated
+least precisely where the treatment is sparse, typically near the edges
+of the range, and that is also where its estimate depends most on the
+functional form of the outcome model rather than on the data. Empirical
+weighting gives those regions the least weight, which can increase power
+when the treatment is unevenly distributed and makes the test less
+sensitive to errors in extrapolation. The cost is that departures from
+the null hypothesis in those regions count for less, even when they are
+where the substantive question lies (e.g., a threshold at high blood
+lead levels, which few children have). When the treatment is close to
+evenly distributed over the range, the two options give nearly the same
+result. As with any test, the choice should be made before seeing the
+results rather than by comparing p-values.</p>
+<p>For projections, the choice changes the projection itself. If the
+projection model fit the ADRF exactly, both options would yield the same
+coefficients, but a projection is a summary of the ADRF, so it almost
+never fits exactly, and the weighting determines which parts of the ADRF
+the summary describes <span class="citation">(<a href="#ref-neugebauerNonparametricCausalEffects2007">Neugebauer and Laan
+2007</a>)</span>. For example, the slope of a linear projection is a
+weighted average of the AMEF (the derivative of the ADRF) across
+treatment values <span class="citation">(<a href="#ref-yitzhakiUsingLinearRegressions1996">Yitzhaki
+1996</a>)</span>. With uniform weighting, the weights are highest in the
+middle of the range and fall to 0 at its ends, regardless of how the
+treatment is distributed. With empirical weighting, they are
+concentrated where the treatment is common. Neither slope is the ADE;
+see <code><a href="../articles/shift-effects.html">vignette("shift-effects")</a></code> for how these quantities
+relate. A uniform projection describes the ADRF over the range of the
+treatment, so two populations with the same ADRF over the same range
+have the same uniform projection even if the treatment is distributed
+differently in each. An empirical projection describes the ADRF as it
+applies to the population at hand, giving each treatment value weight in
+proportion to how many units receive it.</p>
+<p>Uniform weighting also depends on the scale on which the treatment is
+measured, whereas empirical weighting does not. Here, the treatment is
+<code>logBLL</code>, so uniform weighting gives equal weight to equal
+intervals of log blood lead levels; for example, the interval from 1 to
+2 μg/dL counts as much as the interval from 5 to 10 μg/dL, because both
+span the same distance on the log scale. Had the ADRF been computed over
+blood lead levels in μg/dL instead, uniform weighting would have given
+the second interval five times the weight of the first. Empirical
+weighting depends only on the proportion of units in each interval, so
+it gives the same results for any monotone transformation of the
+treatment. Uniform weighting is most natural when equal intervals of the
+treatment are substantively comparable on the scale used.</p>
+<p>Below, we test whether the ADRF is linear and estimate its linear
+projection with empirical weighting.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">adrf_bll</span>, hypothesis <span class="op">=</span> <span class="st">"linear"</span>,</span>
+<span>        integrate <span class="op">=</span> <span class="st">"empirical"</span><span class="op">)</span></span>
+<span><span class="co">##                   Omnibus Curve Test</span></span>
+<span><span class="co">## ───────────────────────────────────────────────────────</span></span>
+<span><span class="co">## H₀: ADRF is linear for values of logBLL between</span></span>
+<span><span class="co">##     -0.3567 and 2.4248</span></span>
+<span><span class="co">## </span></span>
+<span><span class="co">##  P-value</span></span>
+<span><span class="co">##   0.4863</span></span>
+<span><span class="co">## ───────────────────────────────────────────────────────</span></span>
+<span><span class="co">## <span style="font-style: italic;">Computed using the Imhof approximation</span></span></span>
+<span><span class="co">## <span style="font-style: italic;">Deviations weighted by the distribution of logBLL</span></span></span>
+<span></span>
+<span><span class="va">proj_e</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/curve_projection.html">curve_projection</a></span><span class="op">(</span><span class="va">adrf_bll</span>, <span class="st">"linear"</span>,</span>
+<span>                           integrate <span class="op">=</span> <span class="st">"empirical"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">proj_e</span><span class="op">)</span></span>
+<span><span class="co">##                  ADRF Projection Coefficients</span></span>
+<span><span class="co">## ──────────────────────────────────────────────────────────────</span></span>
+<span><span class="co">##         Term Estimate Std. Error     t  P-value CI Low CI High</span></span>
+<span><span class="co">##  (Intercept)    8.563     0.1342 63.81 &lt; 0.0001  8.300   8.826</span></span>
+<span><span class="co">##       logBLL   -0.658     0.1272 -5.17 &lt; 0.0001 -0.907  -0.408</span></span>
+<span><span class="co">## ──────────────────────────────────────────────────────────────</span></span>
+<span><span class="co">## <span style="font-style: italic;">Inference: unconditional</span></span></span>
+<span><span class="co">## <span style="font-style: italic;">Confidence level: 95% (t* = 1.961, df = 2401)</span></span></span>
+<span><span class="co">## <span style="font-style: italic;">Null value: 0</span></span></span></code></pre></div>
+<p>The conclusion of the test is the same as with uniform weighting. The
+slope of the empirical projection, -0.658, is slightly steeper than that
+of the uniform projection, -0.612, and its standard error is slightly
+smaller (0.127 compared to 0.134), reflecting the lower weight given to
+the less precisely estimated edges of the range. The two slopes describe
+different summaries of the same ADRF, so they are not competing
+estimates of a single quantity.</p>
+<p>There are a few other considerations when using empirical weighting.
+When <code>by</code> is supplied to <code><a href="../reference/adrf.html">adrf()</a></code> to compute
+subgroup ADRFs (described below), the projection in each subgroup is
+weighted by the density of the treatment in that subgroup, so
+differences in empirical projection coefficients across subgroups can
+reflect differences in the distribution of the treatment as well as
+differences in the subgroup ADRFs; with uniform weighting, all subgroups
+are weighted the same way. Contrasts between subgroup ADRFs computed
+with <code><a href="../reference/curve_contrast.html">curve_contrast()</a></code> use the density of the treatment in
+the subgroups pooled, so both subgroups are weighted the same way in
+tests of the contrast. Finally, the density is estimated from the sample
+and treated as known, so the standard errors of an empirical projection
+are those of the projection weighted by the sample distribution of the
+treatment, and they do not account for the estimation of the
+density.</p>
+</div>
+<div class="section level3">
 <h3 id="other-effect-curves">Other effect curves<a class="anchor" aria-label="anchor" href="#other-effect-curves"></a>
 </h3>
 <p>There is more to learn about the effect of the treatment on the
@@ -601,11 +724,11 @@ ADRF to <code><a href="../reference/reference_curve.html">reference_curve()</a><
 <code>reference</code> corresponding to the level of the treatment to
 use as the reference. Below, we set the reference to 0 (which is
 arbitrary in this example because the treatment is on a log scale).</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adrf_bll_ref</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/reference_curve.html">reference_curve</a></span><span class="op">(</span><span class="va">adrf_bll</span>, reference <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
 <p>This produces a <code>&lt;reference_curve&gt;</code> object, which,
 when printed, displays the reference level.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adrf_bll_ref</span></span>
 <span><span class="co">## An <span style="color: #0000BB;">&lt;effect_curve&gt;</span> object</span></span>
 <span><span class="co">## </span></span>
@@ -620,16 +743,16 @@ when printed, displays the reference level.</p>
 <p>We can plot the reference curve, which will essentially be the
 original ADRF shifted so that the curve height at the reference level is
 equal to 0.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_ref</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-18-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-19-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p>Notice that the confidence bands narrow for treatment levels close to
 the reference level; we have greater certainty about ADRF deviations
 from its value at the reference level in that region.</p>
 <p>We can use <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> to test whether the reference curve
 is equal to 0 everywhere, which tests whether the ADRF differs from its
 value at the reference level:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">adrf_bll_ref</span><span class="op">)</span></span>
 <span><span class="co">##                   Omnibus Curve Test</span></span>
 <span><span class="co">## ───────────────────────────────────────────────────────</span></span>
@@ -650,7 +773,7 @@ value of the ADRF at the reference level by calling
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> on the output of the
 <code>&lt;reference_curve&gt;</code> object applied to the desired
 treatment levels:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">adrf_bll_ref</span><span class="op">(</span>logBLL <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">.5</span>, <span class="fl">1</span>, <span class="fl">1.5</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">##                  ADRF Reference Estimates</span></span>
@@ -677,7 +800,7 @@ Each point on the AMEF represents the instantaneous effect of the
 treatment on the outcome. Where the AMEF is 0, the ADRF is flat. In
 <em>adrftools</em>, <code><a href="../reference/amef.html">amef()</a></code> can be used to compute the AMEF
 by supplying to it an <code>&lt;effect_curve&gt;</code> object.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">amef_bll</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/amef.html">amef</a></span><span class="op">(</span><span class="va">adrf_bll</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">amef_bll</span></span>
@@ -693,9 +816,9 @@ by supplying to it an <code>&lt;effect_curve&gt;</code> object.</p>
 <p>The result is an <code>&lt;amef_curve&gt;</code> object, which, like
 all <code>&lt;effect_curve&gt;</code> objects, is a function. We can
 plot the AMEF with <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">amef_bll</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-22-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-23-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p>Unlike when plotting the ADRF, plotting the AMEF automatically
 includes a horizontal line with a y-intercept of 0. This can be
 controlled with the <code>null</code> argument to
@@ -703,7 +826,7 @@ controlled with the <code>null</code> argument to
 <p>We can compute estimates of the AMEF as specific values by supplying
 those values to the <code>&lt;amef_curve&gt;</code> object and using
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> to examine its output:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">amef_bll</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">##                       AMEF Estimates</span></span>
@@ -725,7 +848,7 @@ equivalent to testing whether the ADRF is flat. We can perform this test
 using <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> on the <code>&lt;amef_curve&gt;</code>
 object itself. The default value for <code>hypothesis</code> is 0 to
 test whether the AMEF is 0 everywhere.</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">amef_bll</span><span class="op">)</span></span>
 <span><span class="co">##                   Omnibus Curve Test</span></span>
 <span><span class="co">## ───────────────────────────────────────────────────────</span></span>
@@ -763,24 +886,24 @@ supplied argument to <code>subset</code> should evaluate to a logical
 vector using the data fit to the original model.</p>
 <p>Below, we compute the ADRF of <code>logBLL</code> for the group
 <code>Male == 0</code>.</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adrf_bll_male_0</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/adrf.html">adrf</a></span><span class="op">(</span><span class="va">fit</span>, treat <span class="op">=</span> <span class="st">"logBLL"</span>,</span>
 <span>                        subset <span class="op">=</span> <span class="va">Male</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
 <p>All functionality for full-sample ADRFs can be used with a subgroup
 ADRF.</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_male_0</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-26-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-27-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p>It’s also possible to compute the ADRF in multiple subgroups
 simultaneously. To do so, one can use the <code>by</code> argument to
 <code><a href="../reference/adrf.html">adrf()</a></code>, which accepts a one-sided formula with the
 subgrouping variables on the right side.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adrf_bll_by_male</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/adrf.html">adrf</a></span><span class="op">(</span><span class="va">fit</span>, treat <span class="op">=</span> <span class="st">"logBLL"</span>,</span>
 <span>                         by <span class="op">=</span> <span class="op">~</span><span class="va">Male</span><span class="op">)</span></span></code></pre></div>
 <p>Printing the stratified <code>&lt;effect_curve&gt;</code> object
 displays which variables were supplied to <code>by</code>:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adrf_bll_by_male</span></span>
 <span><span class="co">## An <span style="color: #0000BB;">&lt;effect_curve&gt;</span> object</span></span>
 <span><span class="co">## </span></span>
@@ -793,13 +916,13 @@ displays which variables were supplied to <code>by</code>:</p>
 <span><span class="co">##  - sample size: 2,521</span></span>
 <span><span class="co">##  - inference: unconditional (HC2)</span></span></code></pre></div>
 <p>When we plot the ADRF, we can see curves for both groups:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_by_male</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-29-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-30-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p>Indeed, all functions that operate on the ADRF or its estimates
 produce results for all subgroups. Below, we test the null hypotheses
 that the ADRF for each subgroup is flat:</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">adrf_bll_by_male</span><span class="op">)</span></span>
 <span><span class="co">##                   Omnibus Curve Test</span></span>
 <span><span class="co">## ───────────────────────────────────────────────────────</span></span>
@@ -817,7 +940,7 @@ group, but not for the <code>Male = 0</code> group at the .05 level.</p>
 <p>We can display ADRF estimates for each subgroup by supplying values
 of the treatment to the <code>&lt;effect_curve&gt;</code> object and
 calling <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> on its output:</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">adrf_bll_by_male</span><span class="op">(</span>logBLL <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">##                 ADRF Estimates</span></span>
@@ -835,7 +958,7 @@ calling <code><a href="https://rdrr.io/r/base/summary.html" class="external-link
 <p>Columns for the subgrouping variables are displayed on the left.</p>
 <p>When we project the ADRFs onto a linear model, we also get separate
 projection coefficients for each subgroup:</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">proj_by_male</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/curve_projection.html">curve_projection</a></span><span class="op">(</span><span class="va">adrf_bll_by_male</span>, <span class="st">"linear"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Coefficient estimates</span></span>
@@ -851,14 +974,14 @@ projection coefficients for each subgroup:</p>
 <span><span class="co">## <span style="font-style: italic;">Inference: unconditional</span></span></span>
 <span><span class="co">## <span style="font-style: italic;">Confidence level: 95% (t* = 1.961, df = 2401)</span></span></span>
 <span><span class="co">## <span style="font-style: italic;">Null value: 0</span></span></span></code></pre></div>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Projection plot</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">proj_by_male</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-33-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<p><img src="adrftools_files/figure-html/unnamed-chunk-34-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># ADRF plot with projection</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_by_male</span>, proj <span class="op">=</span> <span class="va">proj_by_male</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-34-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-35-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p>Note that any corrections for multiple comparisons when
 <code>simultaneous = TRUE</code> in <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> will be made accounting for all subgroups, which
@@ -882,15 +1005,15 @@ subgroups separately, we can use the following:</p>
 <div class="tab-content">
 <div class="active  tab-pane" id="male-0" role="tabpanel" aria-labelledby="male-0-tab">
 
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_by_male</span>, subset <span class="op">=</span> <span class="va">Male</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-36-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-37-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 </div>
 <div class="tab-pane" id="male-1" role="tabpanel" aria-labelledby="male-1-tab">
 
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_by_male</span>, subset <span class="op">=</span> <span class="va">Male</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-38-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-39-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 </div>
 </div>
 </div>
@@ -911,7 +1034,7 @@ arguments. We can do the same with other functions as well:</p>
 <div class="tab-content">
 <div class="active  tab-pane" id="male-0-1" role="tabpanel" aria-labelledby="male-0-1-tab">
 
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Testing whether the ADRF is flat</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">adrf_bll_by_male</span>, subset <span class="op">=</span> <span class="va">Male</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span></span>
 <span><span class="co">##                   Omnibus Curve Test</span></span>
@@ -939,7 +1062,7 @@ arguments. We can do the same with other functions as well:</p>
 </div>
 <div class="tab-pane" id="male-1-1" role="tabpanel" aria-labelledby="male-1-1-tab">
 
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Testing whether the ADRF is flat</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">adrf_bll_by_male</span>, subset <span class="op">=</span> <span class="va">Male</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">##                   Omnibus Curve Test</span></span>
@@ -984,11 +1107,11 @@ compute a new effect curve corresponding to the contrast between
 subgroup ADRFs. Using <code><a href="../reference/curve_contrast.html">curve_contrast()</a></code> produces a
 <code>&lt;contrast_curve&gt;</code> object, which is an
 <code>&lt;effect_curve&gt;</code> object.</p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adrf_bll_male_contrast</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/curve_contrast.html">curve_contrast</a></span><span class="op">(</span><span class="va">adrf_bll_by_male</span><span class="op">)</span></span></code></pre></div>
 <p>Printing the object displays the contrast(s) computed. With more than
 two subgroups, all pairs of subgroups are compared.</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adrf_bll_male_contrast</span></span>
 <span><span class="co">## An <span style="color: #0000BB;">&lt;effect_curve&gt;</span> object</span></span>
 <span><span class="co">## </span></span>
@@ -1002,15 +1125,15 @@ two subgroups, all pairs of subgroups are compared.</p>
 <span><span class="co">##  - inference: unconditional (HC2)</span></span></code></pre></div>
 <p>We can plot the difference between the two ADRFs using
 <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>:</p>
-<div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_male_contrast</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-43-1.png" class="r-plt" alt="" width="691.2" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-44-1.png" class="r-plt" alt="" width="691.2" style="display: block; margin: auto;"></p>
 <p>Here, the y-axis corresponds to the difference between the subgroup
 ADRF estimates, and a horizontal line at 0 is displayed. We can use
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> to test whether the ADRF contrast curve is equal
 to 0 everywhere, which would indicate that the ADRF does not differ
 across subgroups:</p>
-<div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">adrf_bll_male_contrast</span><span class="op">)</span></span>
 <span><span class="co">##                   Omnibus Curve Test</span></span>
 <span><span class="co">## ───────────────────────────────────────────────────────</span></span>
@@ -1027,7 +1150,7 @@ other.</p>
 <p>We can use <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> on the output of the
 <code>&lt;contrast_curve&gt;</code> object to test for differences
 between the subgroup ADRFs at specific points:</p>
-<div class="sourceCode" id="cb42"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">adrf_bll_male_contrast</span><span class="op">(</span>logBLL <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">##                              ADRF Contrast Estimates</span></span>
@@ -1068,7 +1191,7 @@ when dealing with such models.</p>
 <code>Block</code>, <code>Block_bin</code>, which is 1 if
 <code>Block</code> is 12 or greater and 0 otherwise. We’ll create that
 variable below and use it as the outcome of our outcome model:</p>
-<div class="sourceCode" id="cb43"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nhanes3lead</span><span class="op">$</span><span class="va">Block_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">nhanes3lead</span><span class="op">$</span><span class="va">Block</span> <span class="op">&gt;=</span> <span class="fl">12</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">nhanes3lead</span><span class="op">$</span><span class="va">Block_bin</span><span class="op">)</span></span>
@@ -1086,7 +1209,7 @@ supply the <code>type</code> argument, which specifies the type of
 prediction to use. The default, <code>type = "response"</code>, computes
 the ADRF on the probability scale, which is the most natural for a
 binary outcome.</p>
-<div class="sourceCode" id="cb44"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adrf_bll_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/adrf.html">adrf</a></span><span class="op">(</span><span class="va">fit_bin</span>, treat <span class="op">=</span> <span class="st">"logBLL"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">adrf_bll_bin</span></span>
@@ -1100,9 +1223,9 @@ binary outcome.</p>
 <span><span class="co">##  - sample size: 2,521</span></span>
 <span><span class="co">##  - inference: unconditional (HC2)</span></span></code></pre></div>
 <p>We can plot the ADRF with <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>:</p>
-<div class="sourceCode" id="cb45"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_bin</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-48-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-49-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p>An important thing to notice is that the confidence bands are
 asymmetrical. This is because symmetrical Wald confidence bands are
 first computed on transformed versions of the ADRF estimates before
@@ -1136,15 +1259,15 @@ below:</p>
 <div class="tab-content">
 <div class="tab-pane" id="transformed" role="tabpanel" aria-labelledby="transformed-tab">
 
-<div class="sourceCode" id="cb46"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_bin</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-50-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-51-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 </div>
 <div class="active tab-pane" id="untransformed" role="tabpanel" aria-labelledby="untransformed-tab">
 
-<div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_bin</span>, transform <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-52-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-53-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 </div>
 </div>
 </div>
@@ -1168,7 +1291,7 @@ computes transformed confidence intervals.</p>
 <div class="tab-content">
 <div class="active  tab-pane" id="transformed-1" role="tabpanel" aria-labelledby="transformed-1-tab">
 
-<div class="sourceCode" id="cb48"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">adrf_bll_bin</span><span class="op">(</span>logBLL <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">##         ADRF Estimates</span></span>
@@ -1183,7 +1306,7 @@ computes transformed confidence intervals.</p>
 </div>
 <div class="tab-pane" id="untransformed-1" role="tabpanel" aria-labelledby="untransformed-1-tab">
 
-<div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">adrf_bll_bin</span><span class="op">(</span>logBLL <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span>transform <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">##               ADRF Estimates</span></span>
@@ -1278,7 +1401,7 @@ test statistic.</p>
 <div class="tab-content">
 <div class="active  tab-pane" id="transformed-2" role="tabpanel" aria-labelledby="transformed-2-tab">
 
-<div class="sourceCode" id="cb50"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Test for flatness</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">adrf_bll_bin</span><span class="op">)</span></span>
 <span><span class="co">##                   Omnibus Curve Test</span></span>
@@ -1320,7 +1443,7 @@ test statistic.</p>
 </div>
 <div class="tab-pane" id="untransformed-2" role="tabpanel" aria-labelledby="untransformed-2-tab">
 
-<div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Test for flatness</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">adrf_bll_bin</span>, transform <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">##                   Omnibus Curve Test</span></span>
@@ -1376,21 +1499,21 @@ test statistic.</p>
 <div class="tab-content">
 <div class="active  tab-pane" id="transformed-3" role="tabpanel" aria-labelledby="transformed-3-tab">
 
-<div class="sourceCode" id="cb52"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Plot transformed projection</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">proj_t</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_bin</span>, proj <span class="op">=</span> <span class="va">proj_t</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-58-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"><img src="adrftools_files/figure-html/unnamed-chunk-58-2.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-59-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"><img src="adrftools_files/figure-html/unnamed-chunk-59-2.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 </div>
 <div class="tab-pane" id="untransformed-3" role="tabpanel" aria-labelledby="untransformed-3-tab">
 
-<div class="sourceCode" id="cb53"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Plot untransformed projection</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">proj_u</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_bin</span>, proj <span class="op">=</span> <span class="va">proj_u</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-60-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"><img src="adrftools_files/figure-html/unnamed-chunk-60-2.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-61-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"><img src="adrftools_files/figure-html/unnamed-chunk-61-2.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 </div>
 </div>
 </div>
@@ -1435,7 +1558,7 @@ to estimate weights, one can use one of <em>WeightIt</em>’s built-in
 outcome modeling functions like <code><a href="https://ngreifer.github.io/WeightIt/reference/glm_weightit.html" class="external-link">glm_weightit()</a></code> to fit the
 outcome model. See an example below, in which we first estimate
 balancing weights using generalized propensity score weighting.</p>
-<div class="sourceCode" id="cb54"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ngreifer.github.io/WeightIt/" class="external-link">WeightIt</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">w_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ngreifer.github.io/WeightIt/reference/weightit.html" class="external-link">weightit</a></span><span class="op">(</span><span class="va">logBLL</span> <span class="op">~</span> <span class="va">Male</span> <span class="op">+</span> <span class="va">Age</span> <span class="op">+</span> <span class="va">Race</span> <span class="op">+</span> <span class="va">PIR</span> <span class="op">+</span> <span class="va">Enough_Food</span> <span class="op">+</span></span>
@@ -1455,7 +1578,7 @@ here (see <code><a href="https://ngreifer.github.io/cobalt/articles/cobalt.html"
 details on how to do this). We’ll use <code><a href="https://ngreifer.github.io/WeightIt/reference/glm_weightit.html" class="external-link">glm_weightit()</a></code> to fit
 a linear model for <code>Math</code>, incorporating the estimation of
 the weights into the variance of the outcome model parameters.</p>
-<div class="sourceCode" id="cb55"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ngreifer.github.io/WeightIt/reference/glm_weightit.html" class="external-link">glm_weightit</a></span><span class="op">(</span><span class="va">Math</span> <span class="op">~</span> <span class="fu">splines</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/splines/ns.html" class="external-link">ns</a></span><span class="op">(</span><span class="va">logBLL</span>, df <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op">*</span></span>
 <span>                      <span class="op">(</span><span class="va">Age</span> <span class="op">+</span> <span class="va">Male</span> <span class="op">+</span> <span class="va">Race</span> <span class="op">+</span> <span class="va">PIR</span> <span class="op">+</span> <span class="va">Enough_Food</span> <span class="op">+</span></span>
 <span>                         <span class="va">Smoke_in_Home</span> <span class="op">+</span> <span class="va">Smoke_Pregnant</span> <span class="op">+</span> <span class="va">NICU</span><span class="op">)</span>,</span>
@@ -1463,11 +1586,11 @@ the weights into the variance of the outcome model parameters.</p>
 <span>                    weightit <span class="op">=</span> <span class="va">w_fit</span><span class="op">)</span></span></code></pre></div>
 <p>Finally, we can use <code><a href="../reference/adrf.html">adrf()</a></code> to compute the ADRF, just as
 we did with the output of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>.</p>
-<div class="sourceCode" id="cb56"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adrf_bll_w</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/adrf.html">adrf</a></span><span class="op">(</span><span class="va">fit</span>, treat <span class="op">=</span> <span class="st">"logBLL"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_w</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-63-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-64-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 </div>
 <div class="section level3">
 <h3 id="sampling-weights">Sampling weights<a class="anchor" aria-label="anchor" href="#sampling-weights"></a>
@@ -1506,7 +1629,7 @@ argument.</p>
 </h4>
 <p>First, we’ll use <em>survey</em> functionality to incorporate
 sampling weights.</p>
-<div class="sourceCode" id="cb57"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="http://r-survey.r-forge.r-project.org/survey/" class="external-link">survey</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Incorporate weights into surveydesign object</span></span>
@@ -1522,11 +1645,11 @@ sampling weights.</p>
 sampling weights. With <code><a href="https://rdrr.io/pkg/survey/man/svyglm.html" class="external-link">svyglm()</a></code> models, the ADRF always
 generalizes to the population represented by the survey design, so
 <code>wts</code> cannot be supplied.</p>
-<div class="sourceCode" id="cb58"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adrf_sv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/adrf.html">adrf</a></span><span class="op">(</span><span class="va">fit_sv</span>, treat <span class="op">=</span> <span class="st">"logBLL"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_sv</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-65-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-66-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 </div>
 <div class="section level4">
 <h4 id="using-glm">Using <code>glm()</code><a class="anchor" aria-label="anchor" href="#using-glm"></a>
@@ -1538,7 +1661,7 @@ used instead of <code><a href="https://rdrr.io/pkg/survey/man/svyglm.html" class
 required for the estimates to be valid, but <code><a href="../reference/adrf.html">adrf()</a></code>
 calculates that standard error automatically when
 <code>vcov = "unconditional"</code> (the default).</p>
-<div class="sourceCode" id="cb59"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Fit weighted outcome model</span></span>
 <span><span class="va">fit_gs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm</a></span><span class="op">(</span><span class="va">Math</span> <span class="op">~</span> <span class="fu">splines</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/splines/ns.html" class="external-link">ns</a></span><span class="op">(</span><span class="va">logBLL</span>, df <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op">*</span></span>
 <span>                <span class="op">(</span><span class="va">Age</span> <span class="op">+</span> <span class="va">Male</span> <span class="op">+</span> <span class="va">Race</span> <span class="op">+</span> <span class="va">PIR</span> <span class="op">+</span> <span class="va">Enough_Food</span> <span class="op">+</span></span>
@@ -1552,12 +1675,12 @@ in fitting the outcome model, but the ADRF will generalize to the
 unweighted population. This is okay if the weights are balancing
 weights, but if they are sampling weights, it is critical for them to be
 incorporated into the ADRF as well.</p>
-<div class="sourceCode" id="cb60"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adrf_gs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/adrf.html">adrf</a></span><span class="op">(</span><span class="va">fit_gs</span>, treat <span class="op">=</span> <span class="st">"logBLL"</span>,</span>
 <span>                wts <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_gs</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-67-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-68-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p>Using <code>wts = "MEC_wt"</code> would yield the same results and
 can be used if the weights used to fit the outcome model are different
 from those used to generalize the ADRF (as we will see below when
@@ -1578,7 +1701,7 @@ automatically included in the outcome model when fit with
 actually estimating balancing weights by setting
 &lt;code&gt;method = NULL&lt;/code&gt; in the call to &lt;code&gt;&lt;a href=&quot;https://ngreifer.github.io/WeightIt/reference/weightit.html&quot; class=&quot;external-link&quot;&gt;weightit()&lt;/a&gt;&lt;/code&gt;. This
 yields the same results as the previous two methods.&lt;/p&gt;"><sup>2</sup></a>.</p>
-<div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ngreifer.github.io/WeightIt/" class="external-link">WeightIt</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Estimate balancing weights incorporating</span></span>
@@ -1600,11 +1723,11 @@ the balancing weights, in standardizing the ADRF estimate. This ensures
 the estimates generalize to the sampling-weighted sample<a class="footnote-ref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;If, for some reason, you want to include the product of
 the sampling weights and balancing weights in the estimation of the
 ADRF, set &lt;code&gt;wts = TRUE&lt;/code&gt; instead of leaving it unspecified.&lt;/p&gt;"><sup>3</sup></a>.</p>
-<div class="sourceCode" id="cb62"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adrf_sw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/adrf.html">adrf</a></span><span class="op">(</span><span class="va">fit_sw</span>, treat <span class="op">=</span> <span class="st">"logBLL"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_sw</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-69-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-70-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 </div>
 <div class="section level4">
 <h4 id="other-scenarios">Other scenarios<a class="anchor" aria-label="anchor" href="#other-scenarios"></a>
@@ -1643,7 +1766,7 @@ form, e.g., using <code><a href="https://amices.org/mice/reference/as.mira.html"
 using multiply imputed data generated by <em>mice</em> with
 <em>adrftools</em>. First, we’ll generate some missing data artificially
 using <code><a href="https://amices.org/mice/reference/ampute.html" class="external-link">mice::ampute()</a></code>.</p>
-<div class="sourceCode" id="cb63"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb64"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/amices/mice" class="external-link">mice</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1234</span><span class="op">)</span></span>
 <span></span>
@@ -1671,13 +1794,13 @@ using <code><a href="https://amices.org/mice/reference/ampute.html" class="exter
 into 5 imputed datasets. Note that in practice, many more imputations
 should be used and the usual methods for assessing convergence and
 imputation quality should be implemented; we skip those here.</p>
-<div class="sourceCode" id="cb64"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Multiple imputation</span></span>
 <span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://amices.org/mice/reference/mice.html" class="external-link">mice</a></span><span class="op">(</span><span class="va">nhanes3lead_mis</span>, m <span class="op">=</span> <span class="fl">5</span>, print <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <p>Next, we can fit an outcome model using <code><a href="https://rdrr.io/r/base/with.html" class="external-link">with()</a></code> to create
 a <code>&lt;mira&gt;</code> object containing a list of the model
 fits.</p>
-<div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb66"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_mi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span></span>
 <span>  <span class="va">imp</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">Math</span> <span class="op">~</span> <span class="fu">splines</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/splines/ns.html" class="external-link">ns</a></span><span class="op">(</span><span class="va">logBLL</span>, df <span class="op">=</span> <span class="fl">5</span><span class="op">)</span> <span class="op">*</span></span>
@@ -1687,11 +1810,11 @@ fits.</p>
 <p>We can supply the <code>&lt;mira&gt;</code> object to
 <code><a href="../reference/adrf.html">adrf()</a></code>, which automatically estimates the ADRF in each
 imputed dataset and pools the results.</p>
-<div class="sourceCode" id="cb66"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb67"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adrf_mi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/adrf.html">adrf</a></span><span class="op">(</span><span class="va">fit_mi</span>, treat <span class="op">=</span> <span class="st">"logBLL"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_mi</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-73-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-74-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <p>The only capability not supported with multiply imputed data is
 bootstrapping. Setting <code>vcov = "boot"</code> or
 <code>vcov = "fwb"</code> in <code><a href="../reference/adrf.html">adrf()</a></code> will yield an
@@ -1702,7 +1825,7 @@ error.</p>
 <p>To estimate balancing weights in multiply imputed data, we can use
 <code><a href="https://rdrr.io/pkg/MatchThem/man/weightthem.html" class="external-link">MatchThem::weightthem()</a></code>. All analyses work similarly to
 when using <em>mice</em> alone.</p>
-<div class="sourceCode" id="cb67"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb68"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/FarhadPishgar/MatchThem" class="external-link">MatchThem</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Estimate balancing weights</span></span>
@@ -1721,7 +1844,7 @@ when using <em>mice</em> alone.</p>
 <span><span class="va">adrf_w_mi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/adrf.html">adrf</a></span><span class="op">(</span><span class="va">fit_w_mi</span>, treat <span class="op">=</span> <span class="st">"logBLL"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_w_mi</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-74-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-75-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 </div>
 </div>
 <div class="section level3">
@@ -1751,7 +1874,7 @@ compute, and &lt;code&gt;&lt;a href=&quot;../reference/adrf.html&quot;&gt;adrf()
 and posterior draw at each point on the grid of treatment values, so we
 set &lt;code&gt;n = 21&lt;/code&gt; to request a coarser grid than the default of 51
 points.&lt;/p&gt;"><sup>4</sup></a>.</p>
-<div class="sourceCode" id="cb68"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb69"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/ngreifer/bartisan" class="external-link">bartisan</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">bfit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ngreifer.github.io/bartisan/reference/bartisan.html" class="external-link">bartisan</a></span><span class="op">(</span><span class="va">Math</span> <span class="op">~</span> <span class="va">logBLL</span> <span class="op">+</span> <span class="va">Male</span> <span class="op">+</span> <span class="va">Age</span> <span class="op">+</span> <span class="va">Race</span> <span class="op">+</span></span>
@@ -1783,10 +1906,10 @@ percentile intervals, if requested, uses the Bayesian algorithm
 described by <span class="citation">Montiel Olea and Plagborg-Møller (<a href="#ref-montielolea2019">2019</a>)</span>, which ensures the band has
 the requested credibility simultaneously across the whole effect curve,
 up to Monte Carlo error from the finite number of posterior draws.</p>
-<div class="sourceCode" id="cb69"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_bayes</span><span class="op">)</span></span></code></pre></div>
-<p><img src="adrftools_files/figure-html/unnamed-chunk-76-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
 <div class="sourceCode" id="cb70"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_bll_bayes</span><span class="op">)</span></span></code></pre></div>
+<p><img src="adrftools_files/figure-html/unnamed-chunk-77-1.png" class="r-plt" alt="" width="528" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb71"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
 <span><span class="fu">adrf_bll_bayes</span><span class="op">(</span>logBLL <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -1839,6 +1962,11 @@ of Statistical Planning and Inference</em> 137 (2): 419–34. <a href="https://d
 Xu, Li, Chris Gotwalt, Yili Hong, Caleb B. King, and William Q. Meeker.
 2020. <span>“Applications of the Fractional-Random-Weight
 Bootstrap.”</span> <em>The American Statistician</em> 74 (4): 345–58. <a href="https://doi.org/10.1080/00031305.2020.1731599" class="external-link">https://doi.org/10.1080/00031305.2020.1731599</a>.
+</div>
+<div id="ref-yitzhakiUsingLinearRegressions1996" class="csl-entry">
+Yitzhaki, Shlomo. 1996. <span>“On Using Linear Regressions in Welfare
+Economics.”</span> <em>Journal of Business &amp; Economic
+Statistics</em> 14 (4): 478–86. <a href="https://doi.org/10.1080/07350015.1996.10524677" class="external-link">https://doi.org/10.1080/07350015.1996.10524677</a>.
 </div>
 <div id="ref-zhangCausalInferenceQuantitative2016" class="csl-entry">
 Zhang, Zhiwei, Jie Zhou, Weihua Cao, and Jun Zhang. 2016. <span>“Causal

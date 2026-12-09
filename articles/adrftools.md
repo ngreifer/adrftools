@@ -569,6 +569,140 @@ Two nested projection models can be compared with a Wald test using
 [`anova()`](https://rdrr.io/r/stats/anova.html), just as for typical
 linear models.
 
+### Weighting treatment values
+
+The test statistic and the projection loss above both integrate over the
+treatment range with every treatment value counted equally. This is
+controlled by the `integrate` argument to
+[`summary()`](https://rdrr.io/r/base/summary.html) and
+[`curve_projection()`](https://ngreifer.github.io/adrftools/reference/curve_projection.md).
+The default, `integrate = "uniform"`, gives every value in the range the
+same weight. Setting `integrate = "empirical"` instead weights each
+treatment value by an estimate of the density of the treatment,
+\\f(a)\\, so that, for example, the test statistic becomes
+
+\\ T=\int\_{a\_\text{low}}^{a\_\text{high}} {\left(\hat{\theta}(a) -
+\hat{P}(a) \right)^2 f(a) \\ da} \\
+
+with \\f(a)\\ scaled to integrate to 1 over the range, and the
+projection loss is weighted the same way. Values of the treatment that
+many units receive count more than values few units receive.
+Equivalently, empirical weighting is uniform weighting on the scale of
+the treatment’s percentiles rather than on the scale of the treatment
+itself.
+
+For the omnibus tests, the choice does not change the null hypothesis.
+Because the estimated density is positive throughout the range, \\T\\ is
+0 under either option only when the effect curve is equal to the
+projection everywhere in the range, so both options test the same
+hypothesis; they differ in which departures from it they are most able
+to detect. The ADRF is estimated least precisely where the treatment is
+sparse, typically near the edges of the range, and that is also where
+its estimate depends most on the functional form of the outcome model
+rather than on the data. Empirical weighting gives those regions the
+least weight, which can increase power when the treatment is unevenly
+distributed and makes the test less sensitive to errors in
+extrapolation. The cost is that departures from the null hypothesis in
+those regions count for less, even when they are where the substantive
+question lies (e.g., a threshold at high blood lead levels, which few
+children have). When the treatment is close to evenly distributed over
+the range, the two options give nearly the same result. As with any
+test, the choice should be made before seeing the results rather than by
+comparing p-values.
+
+For projections, the choice changes the projection itself. If the
+projection model fit the ADRF exactly, both options would yield the same
+coefficients, but a projection is a summary of the ADRF, so it almost
+never fits exactly, and the weighting determines which parts of the ADRF
+the summary describes ([Neugebauer and Laan
+2007](#ref-neugebauerNonparametricCausalEffects2007)). For example, the
+slope of a linear projection is a weighted average of the AMEF (the
+derivative of the ADRF) across treatment values ([Yitzhaki
+1996](#ref-yitzhakiUsingLinearRegressions1996)). With uniform weighting,
+the weights are highest in the middle of the range and fall to 0 at its
+ends, regardless of how the treatment is distributed. With empirical
+weighting, they are concentrated where the treatment is common. Neither
+slope is the ADE; see
+[`vignette("shift-effects")`](https://ngreifer.github.io/adrftools/articles/shift-effects.md)
+for how these quantities relate. A uniform projection describes the ADRF
+over the range of the treatment, so two populations with the same ADRF
+over the same range have the same uniform projection even if the
+treatment is distributed differently in each. An empirical projection
+describes the ADRF as it applies to the population at hand, giving each
+treatment value weight in proportion to how many units receive it.
+
+Uniform weighting also depends on the scale on which the treatment is
+measured, whereas empirical weighting does not. Here, the treatment is
+`logBLL`, so uniform weighting gives equal weight to equal intervals of
+log blood lead levels; for example, the interval from 1 to 2 μg/dL
+counts as much as the interval from 5 to 10 μg/dL, because both span the
+same distance on the log scale. Had the ADRF been computed over blood
+lead levels in μg/dL instead, uniform weighting would have given the
+second interval five times the weight of the first. Empirical weighting
+depends only on the proportion of units in each interval, so it gives
+the same results for any monotone transformation of the treatment.
+Uniform weighting is most natural when equal intervals of the treatment
+are substantively comparable on the scale used.
+
+Below, we test whether the ADRF is linear and estimate its linear
+projection with empirical weighting.
+
+``` r
+
+summary(adrf_bll, hypothesis = "linear",
+        integrate = "empirical")
+##                   Omnibus Curve Test
+## ───────────────────────────────────────────────────────
+## H₀: ADRF is linear for values of logBLL between
+##     -0.3567 and 2.4248
+## 
+##  P-value
+##   0.4863
+## ───────────────────────────────────────────────────────
+## Computed using the Imhof approximation
+## Deviations weighted by the distribution of logBLL
+
+proj_e <- curve_projection(adrf_bll, "linear",
+                           integrate = "empirical")
+
+summary(proj_e)
+##                  ADRF Projection Coefficients
+## ──────────────────────────────────────────────────────────────
+##         Term Estimate Std. Error     t  P-value CI Low CI High
+##  (Intercept)    8.563     0.1342 63.81 < 0.0001  8.300   8.826
+##       logBLL   -0.658     0.1272 -5.17 < 0.0001 -0.907  -0.408
+## ──────────────────────────────────────────────────────────────
+## Inference: unconditional
+## Confidence level: 95% (t* = 1.961, df = 2401)
+## Null value: 0
+```
+
+The conclusion of the test is the same as with uniform weighting. The
+slope of the empirical projection, -0.658, is slightly steeper than that
+of the uniform projection, -0.612, and its standard error is slightly
+smaller (0.127 compared to 0.134), reflecting the lower weight given to
+the less precisely estimated edges of the range. The two slopes describe
+different summaries of the same ADRF, so they are not competing
+estimates of a single quantity.
+
+There are a few other considerations when using empirical weighting.
+When `by` is supplied to
+[`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) to
+compute subgroup ADRFs (described below), the projection in each
+subgroup is weighted by the density of the treatment in that subgroup,
+so differences in empirical projection coefficients across subgroups can
+reflect differences in the distribution of the treatment as well as
+differences in the subgroup ADRFs; with uniform weighting, all subgroups
+are weighted the same way. Contrasts between subgroup ADRFs computed
+with
+[`curve_contrast()`](https://ngreifer.github.io/adrftools/reference/curve_contrast.md)
+use the density of the treatment in the subgroups pooled, so both
+subgroups are weighted the same way in tests of the contrast. Finally,
+the density is estimated from the sample and treated as known, so the
+standard errors of an empirical projection are those of the projection
+weighted by the sample distribution of the treatment, and they do not
+account for the estimation of the density.
+
 ### Other effect curves
 
 There is more to learn about the effect of the treatment on the outcome
@@ -626,7 +760,7 @@ ADRF shifted so that the curve height at the reference level is equal to
 plot(adrf_bll_ref)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-18-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-19-1.png)
 
 Notice that the confidence bands narrow for treatment levels close to
 the reference level; we have greater certainty about ADRF deviations
@@ -718,7 +852,7 @@ objects, is a function. We can plot the AMEF with
 plot(amef_bll)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-22-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-23-1.png)
 
 Unlike when plotting the ADRF, plotting the AMEF automatically includes
 a horizontal line with a y-intercept of 0. This can be controlled with
@@ -816,7 +950,7 @@ ADRF.
 plot(adrf_bll_male_0)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-26-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-27-1.png)
 
 It’s also possible to compute the ADRF in multiple subgroups
 simultaneously. To do so, one can use the `by` argument to
@@ -855,7 +989,7 @@ When we plot the ADRF, we can see curves for both groups:
 plot(adrf_bll_by_male)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-29-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-30-1.png)
 
 Indeed, all functions that operate on the ADRF or its estimates produce
 results for all subgroups. Below, we test the null hypotheses that the
@@ -932,7 +1066,7 @@ summary(proj_by_male)
 plot(proj_by_male)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-33-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-34-1.png)
 
 ``` r
 
@@ -940,7 +1074,7 @@ plot(proj_by_male)
 plot(adrf_bll_by_male, proj = proj_by_male)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-34-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-35-1.png)
 
 Note that any corrections for multiple comparisons when
 `simultaneous = TRUE` in
@@ -969,14 +1103,14 @@ of the subgroups separately, we can use the following:
 plot(adrf_bll_by_male, subset = Male == 0)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-36-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-37-1.png)
 
 ``` r
 
 plot(adrf_bll_by_male, subset = Male == 1)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-38-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-39-1.png)
 
 #### 
 
@@ -1093,7 +1227,7 @@ We can plot the difference between the two ADRFs using
 plot(adrf_bll_male_contrast)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-43-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-44-1.png)
 
 Here, the y-axis corresponds to the difference between the subgroup ADRF
 estimates, and a horizontal line at 0 is displayed. We can use
@@ -1210,7 +1344,7 @@ We can plot the ADRF with
 plot(adrf_bll_bin)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-48-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-49-1.png)
 
 An important thing to notice is that the confidence bands are
 asymmetrical. This is because symmetrical Wald confidence bands are
@@ -1243,14 +1377,14 @@ it, which means it is possible for the confidence bands to fall outside
 plot(adrf_bll_bin)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-50-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-51-1.png)
 
 ``` r
 
 plot(adrf_bll_bin, transform = FALSE)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-52-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-53-1.png)
 
 #### 
 
@@ -1480,7 +1614,7 @@ plot(proj_t)
 plot(adrf_bll_bin, proj = proj_t)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-58-1.png)![](adrftools_files/figure-html/unnamed-chunk-58-2.png)
+![](adrftools_files/figure-html/unnamed-chunk-59-1.png)![](adrftools_files/figure-html/unnamed-chunk-59-2.png)
 
 ``` r
 
@@ -1490,7 +1624,7 @@ plot(proj_u)
 plot(adrf_bll_bin, proj = proj_u)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-60-1.png)![](adrftools_files/figure-html/unnamed-chunk-60-2.png)
+![](adrftools_files/figure-html/unnamed-chunk-61-1.png)![](adrftools_files/figure-html/unnamed-chunk-61-2.png)
 
 #### 
 
@@ -1579,7 +1713,7 @@ adrf_bll_w <- adrf(fit, treat = "logBLL")
 plot(adrf_bll_w)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-63-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-64-1.png)
 
 ### Sampling weights
 
@@ -1647,7 +1781,7 @@ adrf_sv <- adrf(fit_sv, treat = "logBLL")
 plot(adrf_sv)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-65-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-66-1.png)
 
 #### Using `glm()`
 
@@ -1689,7 +1823,7 @@ adrf_gs <- adrf(fit_gs, treat = "logBLL",
 plot(adrf_gs)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-67-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-68-1.png)
 
 Using `wts = "MEC_wt"` would yield the same results and can be used if
 the weights used to fit the outcome model are different from those used
@@ -1742,7 +1876,7 @@ adrf_sw <- adrf(fit_sw, treat = "logBLL")
 plot(adrf_sw)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-69-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-70-1.png)
 
 #### Other scenarios
 
@@ -1854,7 +1988,7 @@ adrf_mi <- adrf(fit_mi, treat = "logBLL")
 plot(adrf_mi)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-73-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-74-1.png)
 
 The only capability not supported with multiply imputed data is
 bootstrapping. Setting `vcov = "boot"` or `vcov = "fwb"` in
@@ -1889,7 +2023,7 @@ adrf_w_mi <- adrf(fit_w_mi, treat = "logBLL")
 plot(adrf_w_mi)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-74-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-75-1.png)
 
 ### Bayesian models
 
@@ -1964,7 +2098,7 @@ Carlo error from the finite number of posterior draws.
 plot(adrf_bll_bayes)
 ```
 
-![](adrftools_files/figure-html/unnamed-chunk-76-1.png)
+![](adrftools_files/figure-html/unnamed-chunk-77-1.png)
 
 ``` r
 
@@ -2018,6 +2152,10 @@ Xu, Li, Chris Gotwalt, Yili Hong, Caleb B. King, and William Q. Meeker.
 2020. “Applications of the Fractional-Random-Weight Bootstrap.” *The
 American Statistician* 74 (4): 345–58.
 <https://doi.org/10.1080/00031305.2020.1731599>.
+
+Yitzhaki, Shlomo. 1996. “On Using Linear Regressions in Welfare
+Economics.” *Journal of Business & Economic Statistics* 14 (4): 478–86.
+<https://doi.org/10.1080/07350015.1996.10524677>.
 
 Zhang, Zhiwei, Jie Zhou, Weihua Cao, and Jun Zhang. 2016. “Causal
 Inference with a Quantitative Exposure.” *Statistical Methods in Medical
