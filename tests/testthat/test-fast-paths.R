@@ -5,6 +5,11 @@
 # shortcut can fail must lead back to the numerical gradient with the same
 # result as when the shortcut is turned off. The Bayesian shortcut is tested in
 # test-integration-bayes.R.
+#
+# The XtX path (R/xtx_general.R), which computes the predictions and their
+# gradient for some of these models without the shortcuts tested here, is
+# turned off; it is tested in test-xtx.R.
+withr::local_options(adrftools.xtx = FALSE)
 
 d_fast <- transform(nhanes3lead,
                     y01 = (Math + .5) / 31,

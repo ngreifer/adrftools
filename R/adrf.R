@@ -823,52 +823,76 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
   if (fast) {
     tt <- get_tt(x, model_data)
 
-    # The variables of the model (the model frame) are evaluated on the whole
-    # grid at once, as predict() would with the grid as new data, because a
-    # variable can depend on other rows (e.g., `I(treat - mean(treat))` or
-    # `rank(treat)`) and so would differ if evaluated one treatment value at
-    # a time. The model matrix, which is computed row by row from the model
-    # frame and is usually much larger, is then built for one treatment value
-    # at a time from the rows of the model frame for that value.
-    data_grid <- .data_grid()
-
-    # Offsets (which model.matrix() leaves out) for each row of the grid, or 0
-    # when the model has no offset
-    off_grid <- .grid_offset(x, data_grid, model_data)
-
-    # Missing values are kept and searched for rather than dropped with
-    # na.omit(), which copies every column of the frame even when no row is
-    # dropped; a missing value means a variable could not be computed for some
-    # unit at some treatment value
-    mf <- stats::model.frame(tt, data = data_grid, xlev = .model_xlev(x),
-                             na.action = stats::na.pass)
-
-    rm(data_grid)
-
-    if (anyNA(mf)) {
-      if (is_null(shift_fun)) {
-        arg::err("the variables in the model could not be computed for every unit at every treatment value")
-      }
-      else {
-        arg::err("the variables in the model could not be computed for every unit at every shift, possibly because some shifted treatment values are outside the values the model allows; try a narrower {.arg shift}")
-      }
-    }
+    # With *XtX*, one design of the units, with the variables that depend on
+    # the treatment replaced at each treatment value (see .xtx_designs());
+    # NULL when *XtX* is not installed or the model fails its checks
+    xd <- .xtx_designs(x, tt, model_data = model_data, treat = treat, n = n,
+                       cf_at = .cf_at, single = is_null(shift_fun))
 
     .rows_at <- function(k) {
       (k - 1L) * ni + ii
     }
 
-    .off_at <- function(k) {
-      if (length(off_grid) == 1L) off_grid
-      else off_grid[.rows_at(k)]
+    if (is_null(xd)) {
+      # The variables of the model (the model frame) are evaluated on the whole
+      # grid at once, as predict() would with the grid as new data, because a
+      # variable can depend on other rows (e.g., `I(treat - mean(treat))` or
+      # `rank(treat)`) and so would differ if evaluated one treatment value at
+      # a time. The model matrix, which is computed row by row from the model
+      # frame and is usually much larger, is then built for one treatment value
+      # at a time from the rows of the model frame for that value.
+      data_grid <- .data_grid()
+
+      # Offsets (which model.matrix() leaves out) for each row of the grid, or 0
+      # when the model has no offset
+      off_grid <- .grid_offset(x, data_grid, model_data)
+
+      # Missing values are kept and searched for rather than dropped with
+      # na.omit(), which copies every column of the frame even when no row is
+      # dropped; a missing value means a variable could not be computed for some
+      # unit at some treatment value
+      mf <- stats::model.frame(tt, data = data_grid, xlev = .model_xlev(x),
+                               na.action = stats::na.pass)
+
+      rm(data_grid)
+
+      if (anyNA(mf)) {
+        if (is_null(shift_fun)) {
+          arg::err("the variables in the model could not be computed for every unit at every treatment value")
+        }
+        else {
+          arg::err("the variables in the model could not be computed for every unit at every shift, possibly because some shifted treatment values are outside the values the model allows; try a narrower {.arg shift}")
+        }
+      }
+
+      .off_at <- function(k) {
+        if (length(off_grid) == 1L) off_grid
+        else off_grid[.rows_at(k)]
+      }
+
+      .mm_at <- function(k) {
+        mm <- model.matrix(tt, data = mf[.rows_at(k), , drop = FALSE])
+
+        # Subsetting copies the matrix, so only when needed
+        if (any(aliased)) mm[, !aliased, drop = FALSE]
+        else mm
+      }
     }
+    else {
+      # The offsets do not depend on the treatment (see .xtx_designs())
+      off_grid <- .attr(xd, "offset") %or% 0
 
-    .mm_at <- function(k) {
-      mm <- model.matrix(tt, data = mf[.rows_at(k), , drop = FALSE])
+      .off_at <- function(k) {
+        off_grid
+      }
 
-      # Subsetting copies the matrix, so only when needed
-      if (any(aliased)) mm[, !aliased, drop = FALSE]
-      else mm
+      # The coefficients with the aliased ones set to 0, for the products with
+      # the design, which has every column
+      b_full <- function(b) {
+        out <- numeric(length(aliased))
+        out[!aliased] <- b
+        out
+      }
     }
 
     # Coefficients of a refit model (e.g., in a bootstrap replicate) use the
@@ -889,7 +913,37 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
       phat <- vector("list", n)
       gr <- if (grad) vector("list", n)
 
-      for (k in vi) {
+      eta_all <- if (!is_null(xd) && !grad) .attr(xd, "eta_all")()
+
+      if (!is_null(eta_all) && !grad) {
+        # The linear predictors at every treatment value from a few products
+        # with designs (see .xtx_eta_all())
+        eta <- eta_all(b_full(b))
+
+        for (k in vi) {
+          phat[[k]] <- linkinv(eta[, k] + off_grid)
+        }
+      }
+      else if (!is_null(xd)) {
+        bf <- b_full(b)
+        sw <- if (grad) fsum(w_unit, g = by_id)
+        g_int <- as.integer(by_id)
+
+        for (k in vi) {
+          D <- xd(k)
+
+          eta <- drop(D %*% bf) + off_grid
+
+          phat[[k]] <- linkinv(eta)
+
+          if (grad) {
+            m <- rep_len(w_unit * grad_fun(eta), ni)
+            G <- XtX::design_statistic(m * D, "sum", by = g_int)
+            gr[[k]] <- ss(G, j = !aliased) / sw
+          }
+        }
+      }
+      else for (k in vi) {
         mm <- .mm_at(k)
 
         eta <- drop(mm %*% b) + .off_at(k)
@@ -918,6 +972,29 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
     }
   }
   else {
+    # With *XtX*, the predictions and their gradient for the models a method
+    # of .xtx_lp_proposal() knows, one treatment value at a time from designs
+    # of the units rather than on the whole grid (see .xtx_general())
+    xg <- {
+      if (is_bayes || inherits(x, "stan4bartFit")) NULL
+      else .xtx_general(x, tt = rlang::try_fetch(get_tt(x, model_data),
+                                                 error = function(e) NULL),
+                        model_data = model_data, treat = treat, n = n,
+                        cf_at = .cf_at, single = is_null(shift_fun),
+                        type = type, outcome = outcome,
+                        categories = categories, beta0 = beta0,
+                        by_id = by_id, w_unit = w_unit, ...)
+    }
+  }
+
+  if (!fast && !is_null(xg)) {
+    est_fun <- xg[["est_fun"]]
+
+    .general_gradient <- function(phat, se_b) {
+      xg[["grad"]](beta0)[["gr"]]
+    }
+  }
+  else if (!fast) {
     # The Bayesian branch predicts one treatment value at a time (see
     # .posterior_means_at())
     data_grid <- if (!is_bayes) .data_grid()
@@ -1004,7 +1081,29 @@ adrf.mira <- function(x, treat, vcov = "unconditional", cluster = NULL, type = N
     # predictions
     refit <- .make_boot_refit(x, data)
 
-    if (fast) {
+    # With *XtX*, est_fun() computes the predictions from the designs, which
+    # are built once for every replicate; a design shares the variables that
+    # do not depend on the treatment with the others
+    if (fast && !is_null(xd)) {
+      eta_all <- .attr(xd, "eta_all")()
+
+      if (is_null(eta_all)) {
+        xd_list <- lapply(vi, xd)
+        xd <- function(k) xd_list[[k]]
+      }
+      else {
+        # The linear predictors at every treatment value from a few products
+        # with designs (see .xtx_eta_all())
+        est_fun <- function(model = NULL, b = NULL) {
+          if (is_null(b)) {
+            b <- .refit_coef(model)
+          }
+
+          linkinv(as.vector(eta_all(b_full(b))) + off_grid)
+        }
+      }
+    }
+    else if (fast) {
       # Predictions are needed in every replicate, so the model matrix is
       # stored rather than rebuilt. Columns that are identical at every
       # treatment value are stored once and the others once per treatment

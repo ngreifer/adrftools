@@ -504,7 +504,17 @@
     }
   }
 
-  h <- rlang::try_fetch(stats::hatvalues(model), error = function(e) NULL)
+  # hatvalues() for betareg fits forms the n x n hat matrix to take its
+  # diagonal, which needs memory quadratic in the number of units
+  h <- {
+    if (inherits(model, "betareg")) {
+      rlang::try_fetch(.betareg_hatvalues(model), error = function(e) NULL)
+    }
+  }
+
+  if (is_null(h)) {
+    h <- rlang::try_fetch(stats::hatvalues(model), error = function(e) NULL)
+  }
 
   if (!is_null(h) && is.numeric(h)) {
     h <- .fixest_weighted_hatvalues(model, h)
@@ -524,6 +534,41 @@
   }
 
   unname(h)
+}
+
+# The leverages of a betareg::betareg() fit, as hatvalues() computes them
+# (w_i x_i' (X'WX)^-1 x_i for the mean model, with the weights of its Fisher
+# information), from the diagonal alone rather than the n x n hat matrix
+.betareg_hatvalues <- function(model) {
+  if (!is_null(model[["dist"]]) && !identical(model[["dist"]], "beta")) {
+    return(NULL)
+  }
+
+  x <- stats::model.matrix(model, model = "mean")
+  z <- stats::model.matrix(model, model = "precision")
+
+  if (fncol(x) < 1L) {
+    return(rep.int(0, fnrow(x)))
+  }
+
+  off_mu <- model[["offset"]][["mean"]] %or% 0
+  off_phi <- model[["offset"]][["precision"]] %or% 0
+
+  wts <- stats::weights(model) %or% 1
+
+  eta <- drop(x %*% stats::coef(model, model = "mean")) + off_mu
+  phi_eta <- drop(z %*% stats::coef(model, model = "precision")) + off_phi
+
+  link_mu <- model[["link"]][["mean"]]
+  mu <- link_mu$linkinv(eta)
+  phi <- model[["link"]][["precision"]]$linkinv(phi_eta)
+
+  w <- wts * phi * (trigamma(mu * phi) + trigamma((1 - mu) * phi)) *
+    link_mu$mu.eta(eta)^2
+
+  xwx1 <- chol2inv(qr.R(qr(sqrt(w) * x)))
+
+  unname(w * rowSums((x %*% xwx1) * x))
 }
 
 # hatvalues() for fixest::feols() fits without fixed effects (fixest 0.14.2)
