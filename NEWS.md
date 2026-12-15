@@ -1,91 +1,97 @@
 adrftools News and Updates
 ======
 
-# *adrftools* (development version)
+# *adrftools* 0.2.0
+
+### New features
 
 * New functions `shift_curve()` and `ade()`. `shift_curve()` estimates the mean outcome when every unit's treatment is shifted from its observed value (by a fixed amount, by a fixed proportion, or by a user-supplied function), as a function of the size of the shift, and so requires less extrapolation than the ADRF when the treatment is strongly related to the covariates. `ade()` computes the average derivative effect, the derivative of the shift curve at 0. Both support the same inference options as `adrf()`. See the new `vignette("shift-effects")` for details.
 
-* `adrf()` and `shift_curve()` now split their slowest computations over the workers of a *future* plan when one with more than one worker is set and *future* and *future.apply* are installed. These are the bootstrap replicates, the predictions for Bayesian models, the numerical derivatives used in the delta method, and the analyses of the imputed datasets. No argument is involved; setting the plan is all that is needed, and the results do not depend on the number of workers. Each of these computations other than the bootstrap now runs on its own random number stream generated from the current seed, which moves the random number stream on by one draw, so random numbers drawn after the call (e.g., by `summary()` for simultaneous confidence intervals) can differ from those of the previous version for the same seed. See the section *Parallelization with future* in `help("adrf")`.
-
 * New function `as_adrf()`, which creates an `effect_curve` object from estimates of the ADRF computed elsewhere on a grid of treatment values (e.g., by `marginaleffects::avg_predictions()` or a doubly robust estimator) and their covariance matrix, so that they can be plotted and tested like the output of `adrf()`. The grid of treatment values does not have to be equally spaced. A method for the output of `clarify::sim_adrf()` uses its simulated draws for inference and converts an AMEF from `sim_adrf(contrast = "amef")` into an AMEF curve. With versions of *clarify* after 0.2.3, it also takes the subgroups defined by `by` in `sim_adrf()`, so the subgroup curves can be compared with `curve_contrast()`, along with the name of the outcome and the family of the model.
+
+* `adrf()` and `shift_curve()` now support models of categorical outcomes, such as multinomial and ordinal regression models, estimating an effect curve for each category of the outcome (i.e., the average probability of that category). The new `outcome` argument selects categories, in `adrf()` and in the effect curve, `summary()`, `plot()`, and the other functions that take one, and `curve_contrast()` compares subgroups within each category. With `by`, `plot()` displays each category in its own panel. When `type` is not supplied, models whose predictions have no `"response"` type, such as `MASS::polr()` models, now use their default type. See the section *Categorical outcomes* in `help("adrf")` for details.
+
+* `adrf()` and `shift_curve()` now support multinomial logit models fit with `fastglm::fastglm_multinom()` (*fastglm* 0.1.5 and later), with the probability of each category as the default `type` and the unconditional variance computed from the scores of the model.
+
+* `summary.effect_curve()` and `curve_projection()` have a new argument, `integrate`, which controls how treatment values are weighted in the omnibus test statistic and in the projection. The default, `"uniform"`, weights all treatment values in the range of the effect curve equally, as before; `"empirical"` weights them by a kernel density estimate of the treatment, computed by `adrf()` from all units used (within each subgroup, and weighted by `wts`). Empirical weighting gives less weight to sparse regions of the treatment, where the effect curve is estimated least precisely, and had higher power in simulations with an unevenly distributed treatment.
+
+* `subset`, `by`, `cluster`, and `wts` supplied as a variable name can now refer to variables in the original dataset that are not in the model. Previously, only variables in the model could be used.
+
+* `adrf()` now finds the dataset used to fit the model when the model's formula was created in another environment (e.g., passed to the fitting function as a variable), using the dataset stored in the fit (e.g., by `glm()`) or the dataset of that name in the function from which `adrf()` is called. Previously, `data` had to be supplied when the formula contained transformed variables (e.g., from `poly()`).
+
+* `adrf()` and `shift_curve()` now split their slowest computations over the workers of a *future* plan when one with more than one worker is set and *future* and *future.apply* are installed. These are the bootstrap replicates, the predictions for Bayesian models, the numerical derivatives used in the delta method, and the analyses of the imputed datasets. No argument is involved; setting the plan is all that is needed, and the results do not depend on the number of workers. Each of these computations other than the bootstrap now runs on its own random number stream generated from the current seed, which moves the random number stream on by one draw, so random numbers drawn after the call (e.g., by `summary()` for simultaneous confidence intervals) can differ from those of the previous version for the same seed. See the section *Parallelization with future* in `help("adrf")`.
 
 * New `as.data.frame()` method for `effect_curve` objects, which returns the estimates at the grid points and the limits of the confidence bands that `plot()` displays, for building custom plots.
 
 * `print()` for effect curves now displays the number of grid points, the number of subgroups, the sample size (and the number of imputed datasets), and details of the inference, such as the small-sample adjustment of the unconditional variance and the number of bootstrap replicates or posterior draws.
 
-* `summary.effect_curve()` and `curve_projection()` have a new argument, `integrate`, which controls how treatment values are weighted in the omnibus test statistic and in the projection. The default, `"uniform"`, weights all treatment values in the range of the effect curve equally, as before; `"empirical"` weights them by a kernel density estimate of the treatment, computed by `adrf()` from all units used (within each subgroup, and weighted by `wts`). Empirical weighting gives less weight to sparse regions of the treatment, where the effect curve is estimated least precisely, and had higher power in simulations with an unevenly distributed treatment.
-
-* With `svyglm` models, unconditional standard errors now account for the survey design, including clusters, strata, finite population corrections, calibration, two-phase sampling, and replicate weights. Previously, only the survey weights were used. `cluster` is now ignored with a warning for these models, and `wts` can no longer be supplied, because the design-based variance is valid only when the survey weights are the target weights.
-
-* `subset`, `by`, `cluster`, and `wts` supplied as a variable name can now refer to variables in the original dataset that are not in the model. Previously, only variables in the model could be used.
-
-* Bootstrapping now refits the model with its own weights multiplied by the bootstrap weights, and, for models fit with a `weightit` object from *WeightIt*, re-estimates the weights in each replicate. Previously, the model was refit with the bootstrap weights multiplied by `wts`, which dropped any weights used to fit the model, and the refit failed when the model was fit inside a function or to data with missing values. Bootstrapping is no longer allowed with `svyglm` models.
-
-* `adrf()` now computes predictions from the model matrix and coefficients only when doing so reproduces the model's own predictions, and otherwise uses `marginaleffects::get_predict()`. Previously, the choice was made by the model's class, which gave incorrect estimates for `lm()` and `glm()` models with offsets and errors for *fixest* models and for `ordinal_weightit()` models with `type = "link"`.
-
 * `adrf()` and `shift_curve()` are now much faster for models fit with `mgcv::gam()`, `betareg::betareg()`, `MASS::polr()`, and `fixest::feols()`, whose standard errors now use analytic rather than numerical derivatives of the predictions (e.g., 7 rather than 77 seconds for a `gam()` model with three smooths), and for Bayesian generalized linear models fit with *rstanarm* or *brms*, whose posterior draws are now computed from the model matrix and the draws of the coefficients. Each is used only when it reproduces the model's own predictions, and the previous computation is used otherwise. Standard errors can differ from those of the previous version in the sixth significant digit.
 
-* In `summary.effect_curve()`, `method = "imhof"` and `method = "davies"` now use the saddlepoint approximation for p-values below .0001, where the numerical error of these methods can exceed the p-value itself. `method = "saddlepoint"` is now implemented in *adrftools* and no longer requires *survey*; previously, with infinite `df`, it silently used the Satterthwaite approximation. When *CompQuadForm* is not installed, the default method is now `"saddlepoint"` rather than `"sim"`.
-
-* With `glm_weightit()` models fit with `vcov = "HC0"`, unconditional standard errors in `adrf()` now treat the weights as fixed, consistent with the model's own covariance matrix. Previously, the estimation of the weights was always accounted for.
-
-* The unconditional variance in `adrf()`, the default, now applies the HC2 small-sample adjustment of MacKinnon and White (1985), dividing each unit's influence on the model coefficients by $\sqrt{1 - h_i}$, where $h_i$ is its leverage. Previously, the variance had the downward bias of the HC0 sandwich estimator, which is largest at the extremes of the treatment and made the omnibus tests in `summary.effect_curve()` reject a true null hypothesis too often in small samples. The adjustment is not used with `svyglm` models; for models whose leverages cannot be found, the HC1 adjustment $\frac{n}{n-p}$ is used instead with a message.
-
-* With `cluster`, the unconditional variance in `adrf()` now uses the CR2 adjustment described by Pustejovsky and Tipton (2018), the clustered analog of HC2, for `lm()` and `glm()` models, in place of the $G/(G-1)$ adjustment. Other models use the CR1 adjustment, $\frac{G}{G-1}\frac{n-1}{n-p}$, with a message.
-
-* Fixed a bug in `adrf()` in which unconditional standard errors for models fit with `mgcv::gam()` or `mgcv::bam()` were too small for families with an estimated dispersion (e.g., `gaussian()`), because the bread *sandwich* computes for these models leaves out the dispersion that its estimating functions divide by. They were also incorrect for families with a non-canonical link (e.g., `Gamma("log")` or `binomial("probit")`), whose stored working weights and residuals do not give the scores. Models with extended families, such as `mgcv::nb()`, now use the conditional variance with a warning.
-
-* Fixed a bug in `adrf()` in which unconditional standard errors for weighted `MASS::rlm()` fits were incorrect and depended on the scale of the weights, because *sandwich*'s methods for these fits do not use the weights the way `rlm()` does.
-
-* Error messages now use *arg*, which is a new dependency.
-
-* `adrf()` and `shift_curve()` now support models of categorical outcomes, such as multinomial and ordinal regression models, estimating an effect curve for each category of the outcome (i.e., the average probability of that category). The new `outcome` argument selects categories, in `adrf()` and in the effect curve, `summary()`, `plot()`, and the other functions that take one, and `curve_contrast()` compares subgroups within each category. With `by`, `plot()` displays each category in its own panel. When `type` is not supplied, models whose predictions have no `"response"` type, such as `MASS::polr()` models, now use their default type. See the section *Categorical outcomes* in `help("adrf")` for details.
-
-* `wts` in `adrf()` is now checked for missing, non-finite, and negative values and for a positive sum in each subgroup.
-
-* `adrf()` now finds the dataset used to fit the model when the model's formula was created in another environment (e.g., passed to the fitting function as a variable), using the dataset stored in the fit (e.g., by `glm()`) or the dataset of that name in the function from which `adrf()` is called. Previously, `data` had to be supplied when the formula contained transformed variables (e.g., from `poly()`).
-
-* Fixed a bug in `adrf()` in which models fit with a weight of zero for some units gave an error. This includes `estimatr::lm_robust()` fits, which use the unconditional variance with *estimatr* 2.1.0 or later, since it provides `sandwich::estfun()` and `sandwich::bread()` methods for them.
-
-* `adrf()` and `shift_curve()` now support multinomial logit models fit with `fastglm::fastglm_multinom()` (*fastglm* 0.1.5 and later), with the probability of each category as the default `type` and the unconditional variance computed from the scores of the model.
-
-* Fixed a bug in `adrf()` in which standard errors were 0 for count models fit with `fastglm::fastglm_hurdle()`, `fastglm::fastglm_zi()`, and `fastglm::fastglm_twopart()`. More generally, the delta method now gives an error for models whose predictions do not change when their coefficients are set by `marginaleffects::set_coef()` (e.g., `fastglm::fastglm_ordinal()` models), which previously also had standard errors of 0; the bootstrap can be used for these models instead.
-
-* Multiway cluster-robust covariance matrices now have negative eigenvalues set to 0, as with `sandwich::vcovCL(fix = TRUE)`. Clustering levels with no units are now dropped, and a clustering variable with a single cluster gives an error. Previously, these gave missing or infinite variances.
-
-* `anova()` for `curve_projection` objects now gives an error when the projections use different transformations.
+* `adrf()` is faster and uses much less memory. The model matrix is now built for one treatment value at a time rather than for all of them at once (on the `?adrf` example with `n = 201`, peak memory fell from about 450 MB to about 170 MB). Influence functions for unconditional standard errors for models fit with *WeightIt* are also no longer computed twice. Omnibus tests and projections of bootstrapped and Bayesian effect curves are faster when no transformation is used.
 
 * Models with offsets now use the faster path in which predictions are computed from the model matrix and coefficients.
 
 * Evaluating bootstrapped and Bayesian effect curves and computing contrasts and reference curves from them is now much faster.
 
-* Estimates on a very small scale are now printed with enough digits to be read rather than as 0.
+* `method = "sim"` in `summary.effect_curve()` is now faster and uses much less memory.
 
-* Fixed a bug in `summary()`, `plot()`, `point_contrast()`, and `curve_projection()` in which estimates with standard errors below 1e-10 (e.g., for an outcome on a very small scale) were treated as having no variance, giving no test statistics or p-values and an error with simultaneous inference. Standard errors are now compared to the largest one.
+### Changes in behavior
+
+* The unconditional variance in `adrf()`, the default, now applies the HC2 small-sample adjustment of MacKinnon and White (1985), dividing each unit's influence on the model coefficients by $\sqrt{1 - h_i}$, where $h_i$ is its leverage. Previously, the variance had the downward bias of the HC0 sandwich estimator, which is largest at the extremes of the treatment and made the omnibus tests in `summary.effect_curve()` reject a true null hypothesis too often in small samples. The adjustment is not used with `svyglm` models; for models whose leverages cannot be found, the HC1 adjustment $\frac{n}{n-p}$ is used instead with a message.
+
+* With `cluster`, the unconditional variance in `adrf()` now uses the CR2 adjustment described by Pustejovsky and Tipton (2018), the clustered analog of HC2, for `lm()` and `glm()` models, in place of the $G/(G-1)$ adjustment. Other models use the CR1 adjustment, $\frac{G}{G-1}\frac{n-1}{n-p}$, with a message.
+
+* With `svyglm` models, unconditional standard errors now account for the survey design, including clusters, strata, finite population corrections, calibration, two-phase sampling, and replicate weights. Previously, only the survey weights were used. `cluster` is now ignored with a warning for these models, and `wts` can no longer be supplied, because the design-based variance is valid only when the survey weights are the target weights.
+
+* Bootstrapping now refits the model with its own weights multiplied by the bootstrap weights, and, for models fit with a `weightit` object from *WeightIt*, re-estimates the weights in each replicate. Previously, the model was refit with the bootstrap weights multiplied by `wts`, which dropped any weights used to fit the model, and the refit failed when the model was fit inside a function or to data with missing values. Bootstrapping is no longer allowed with `svyglm` models.
+
+* With `glm_weightit()` models fit with `vcov = "HC0"`, unconditional standard errors in `adrf()` now treat the weights as fixed, consistent with the model's own covariance matrix. Previously, the estimation of the weights was always accounted for.
 
 * With multiply imputed data, the degrees of freedom used for tests and confidence intervals now account for the between-imputation variance, using the method of Reiter (2007), or of Li, Raghunathan, and Rubin (1991) when the complete-data degrees of freedom are infinite. Previously, the smallest complete-data degrees of freedom across the imputed datasets were used, so inference for generalized linear models used the normal distribution regardless of the number of imputations.
 
-* `vcov` can now be `"HC0"`, `"HC1"`, `"HC2"`, or `"HC3"` when `cluster` is supplied to `adrf()`, in which case it is passed as the type to `sandwich::vcovCL()`. Supplying `cluster` with any other string besides `"unconditional"`, `"conditional"`, `"boot"`, and `"fwb"`, or when `vcov` is a function or formula, now gives an error. Previously, these were ignored and the default cluster-robust covariance matrix was used.
+* Simultaneous confidence intervals, bands, and p-values in `summary()`, `plot()`, and `point_contrast()` are now computed using code from the [*simultaneous*](https://github.com/ngreifer/simultaneous) package, which is included in *adrftools* until *simultaneous* is available on CRAN; *mvtnorm* is no longer a dependency. With Wald inference and many estimates, the critical values and p-values are much faster and more accurate than those of `mvtnorm::qmvt()` and `mvtnorm::pmvt()` (e.g., under a second rather than 18 seconds for a plot of six curves), and non-integer degrees of freedom are now used as they are. The three functions now use the same method, so their intervals and bands agree; for the same seed, the critical values differ slightly from those of the previous version.
 
-* `subset` in `adrf()` now gives an informative error when it is a factor, contains character values that are not row names, or contains row numbers that are out of range or that mix positive and negative values. Previously, factors gave an unrelated error and the other values gave incorrect results or were ignored.
+* Simultaneous p-values for Bayesian models are now computed by inverting the simultaneous intervals. Previously, they were smaller than the pointwise p-values. The calibrated tail probability of the simultaneous intervals (Montiel Olea and Plagborg-Møller, 2019) is now found exactly rather than by root finding, which also fixes an error that could occur with few posterior draws.
 
-* `transform` in `summary.curve_est()`, `plot.effect_curve()`, `summary.effect_curve()`, and `curve_projection()` now accepts only transformations with a known inverse and derivative: `TRUE`, `FALSE`, a family object, a link object (e.g., from `make.link()`), or one of `log`, `sqrt`, `exp`, `qlogis`, and `qnorm`. Previously, any function could be supplied and was inverted and differentiated numerically, which gave incorrect confidence limits when more than a few estimates were computed or when an estimate was near the boundary of the transformation.
+* In `summary.effect_curve()`, `method = "imhof"` and `method = "davies"` now use the saddlepoint approximation for p-values below .0001, where the numerical error of these methods can exceed the p-value itself. `method = "saddlepoint"` is now implemented in *adrftools* and no longer requires *survey*; previously, with infinite `df`, it silently used the Satterthwaite approximation. When *CompQuadForm* is not installed, the default method is now `"saddlepoint"` rather than `"sim"`.
+
+* `adrf()` now computes predictions from the model matrix and coefficients only when doing so reproduces the model's own predictions, and otherwise uses `marginaleffects::get_predict()`. Previously, the choice was made by the model's class, which gave incorrect estimates for `lm()` and `glm()` models with offsets and errors for *fixest* models and for `ordinal_weightit()` models with `type = "link"`.
 
 * `amef()` applied to a reference curve now returns a plain AMEF, which is what it computed, since subtracting a reference value does not change the derivative. Previously, the result was labeled, plotted, and tested as a reference curve even though it was not 0 at the reference point. Use `reference_curve()` on the output of `amef()` to compute a reference AMEF.
 
-* `adrf()` now gives informative errors when `subset` selects no units, the two values in `range` are equal, or a variable in `by` has missing values.
-
 * Evaluating an effect curve at treatment values outside the range of its grid points now gives an error, as does a value of `reference` outside that range in `reference_curve()`. Values outside it by no more than 0.1% of its width (e.g., an end point supplied as it was printed, after rounding) are treated as the nearest end point. Previously, effect curves were extrapolated beyond their grid points, which gave unstable estimates and `NA` estimates just past the end points, and `reference` could be up to 1% of the width beyond them.
+
+* `transform` in `summary.curve_est()`, `plot.effect_curve()`, `summary.effect_curve()`, and `curve_projection()` now accepts only transformations with a known inverse and derivative: `TRUE`, `FALSE`, a family object, a link object (e.g., from `make.link()`), or one of `log`, `sqrt`, `exp`, `qlogis`, and `qnorm`. Previously, any function could be supplied and was inverted and differentiated numerically, which gave incorrect confidence limits when more than a few estimates were computed or when an estimate was near the boundary of the transformation.
+
+* `vcov` can now be `"HC0"`, `"HC1"`, `"HC2"`, or `"HC3"` when `cluster` is supplied to `adrf()`, in which case it is passed as the type to `sandwich::vcovCL()`. Supplying `cluster` with any other string besides `"unconditional"`, `"conditional"`, `"boot"`, and `"fwb"`, or when `vcov` is a function or formula, now gives an error. Previously, these were ignored and the default cluster-robust covariance matrix was used.
+
+* Multiway cluster-robust covariance matrices now have negative eigenvalues set to 0, as with `sandwich::vcovCL(fix = TRUE)`. Clustering levels with no units are now dropped, and a clustering variable with a single cluster gives an error. Previously, these gave missing or infinite variances.
+
+* `wts` in `adrf()` is now checked for missing, non-finite, and negative values and for a positive sum in each subgroup.
+
+* `subset` in `adrf()` now gives an informative error when it is a factor, contains character values that are not row names, or contains row numbers that are out of range or that mix positive and negative values. Previously, factors gave an unrelated error and the other values gave incorrect results or were ignored.
+
+* `adrf()` now gives informative errors when `subset` selects no units, the two values in `range` are equal, or a variable in `by` has missing values.
 
 * Informative errors are now given when `anova()` is used with `vcov = "none"`, `curve_contrast()` is used with a single subgroup, a projection model has more coefficients than the number of treatment values at which the effect curve was computed or has linearly dependent terms, or the treatment is named `subset` or shares a name with an object used internally by the effect curve. `subset = TRUE` when evaluating or summarizing an effect curve now selects all subgroups.
 
-* Simultaneous confidence intervals, bands, and p-values in `summary()`, `plot()`, and `point_contrast()` are now computed using code from the [*simultaneous*](https://github.com/ngreifer/simultaneous) package, which is included in *adrftools* until *simultaneous* is available on CRAN; *mvtnorm* is no longer a dependency. With Wald inference and many estimates, the critical values and p-values are much faster and more accurate than those of `mvtnorm::qmvt()` and `mvtnorm::pmvt()` (e.g., under a second rather than 18 seconds for a plot of six curves), and non-integer degrees of freedom are now used as they are. The three functions now use the same method, so their intervals and bands agree; for the same seed, the critical values differ slightly from those of the previous version.
+* `anova()` for `curve_projection` objects now gives an error when the projections use different transformations.
 
-* `method = "sim"` in `summary.effect_curve()` is now faster and uses much less memory.
+* Estimates on a very small scale are now printed with enough digits to be read rather than as 0.
 
-* `adrf()` is faster and uses much less memory. The model matrix is now built for one treatment value at a time rather than for all of them at once (on the `?adrf` example with `n = 201`, peak memory fell from about 450 MB to about 170 MB). Influence functions for unconditional standard errors for models fit with *WeightIt* are also no longer computed twice. Omnibus tests and projections of bootstrapped and Bayesian effect curves are faster when no transformation is used.
+* Error messages now use *arg*, which is a new dependency.
 
-* Simultaneous p-values for Bayesian models are now computed by inverting the simultaneous intervals. Previously, they were smaller than the pointwise p-values. The calibrated tail probability of the simultaneous intervals (Montiel Olea and Plagborg-Møller, 2019) is now found exactly rather than by root finding, which also fixes an error that could occur with few posterior draws.
+### Bug fixes
+
+* Fixed a bug in `adrf()` in which unconditional standard errors for models fit with `mgcv::gam()` or `mgcv::bam()` were too small for families with an estimated dispersion (e.g., `gaussian()`), because the bread *sandwich* computes for these models leaves out the dispersion that its estimating functions divide by. They were also incorrect for families with a non-canonical link (e.g., `Gamma("log")` or `binomial("probit")`), whose stored working weights and residuals do not give the scores. Models with extended families, such as `mgcv::nb()`, now use the conditional variance with a warning.
+
+* Fixed a bug in `adrf()` in which unconditional standard errors for weighted `MASS::rlm()` fits were incorrect and depended on the scale of the weights, because *sandwich*'s methods for these fits do not use the weights the way `rlm()` does.
+
+* Fixed a bug in `adrf()` in which models fit with a weight of zero for some units gave an error. This includes `estimatr::lm_robust()` fits, which use the unconditional variance with *estimatr* 2.1.0 or later, since it provides `sandwich::estfun()` and `sandwich::bread()` methods for them.
+
+* Fixed a bug in `adrf()` in which standard errors were 0 for count models fit with `fastglm::fastglm_hurdle()`, `fastglm::fastglm_zi()`, and `fastglm::fastglm_twopart()`. More generally, the delta method now gives an error for models whose predictions do not change when their coefficients are set by `marginaleffects::set_coef()` (e.g., `fastglm::fastglm_ordinal()` models), which previously also had standard errors of 0; the bootstrap can be used for these models instead.
+
+* Fixed a bug in `summary()`, `plot()`, `point_contrast()`, and `curve_projection()` in which estimates with standard errors below 1e-10 (e.g., for an outcome on a very small scale) were treated as having no variance, giving no test statistics or p-values and an error with simultaneous inference. Standard errors are now compared to the largest one.
 
 * Fixed a bug in `adrf()` in which a transformed version of the treatment (e.g., a `poly()` basis) could be used in place of the treatment when the original dataset could not be recovered from the model, e.g., when the model was fit inside a function. Now, an error asks for the dataset to be supplied to `data`.
 

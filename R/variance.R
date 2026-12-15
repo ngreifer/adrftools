@@ -2,7 +2,7 @@ process_vcov_and_cluster <- function(vcov, model, cluster = NULL, is_bayes = FAL
                                      data = NULL) {
   if (is_null(vcov) || isFALSE(vcov) || identical(vcov, "none")) {
     if (!is_null(cluster)) {
-      .v <- if (is_null(vcov)) list(NULL) else vcov
+      .v <- vcov %or% list(NULL)
 
       arg::wrn("{.arg cluster} is ignored when {.code vcov = {.val {(.v)}}}")
     }
@@ -355,8 +355,7 @@ process_df <- function(fit) {
 .residual_df <- function(fit) {
   .df <- rlang::try_fetch(stats::df.residual(fit), error = function(e) NULL)
 
-  if (is_null(.df) || !is.numeric(.df) || length(.df) != 1L ||
-      !is.finite(.df) || .df <= 0) {
+  if (is_null(.df) || !is_number(.df) || !is.finite(.df) || .df <= 0) {
     return(Inf)
   }
 

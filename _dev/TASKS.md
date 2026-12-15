@@ -8,7 +8,7 @@
 - ~~URLs (`urlchecker::url_check()`), spelling (`spelling::spell_check_package()`), and every Imports and Suggests package on CRAN~~ (2026-12-04)
 - ~~CRAN extra checks: `\value` in every function's Rd, no `\dontrun{}`, README installs from CRAN and has no relative links, no Rd markup in markdown files~~ (2026-12-04)
 - ~~Floating-point audit of the tests for alternative BLAS and noLD platforms~~ (2026-12-04)
-- Choose the release version (0.2.0, given the new functions?), set it in `DESCRIPTION`, and replace the NEWS heading "(development version)" with it.
+- ~~Choose the release version (0.2.0, given the new functions?), set it in `DESCRIPTION`, and replace the NEWS heading "(development version)" with it.~~ (2026-12-15: 0.2.0; the NEWS items are grouped under "New features", "Changes in behavior", and "Bug fixes", with the speedups at the end of "New features")
 - ~~Check on R-devel and Windows (`devtools::check_win_devel()`)~~ (2026-12-04: 1 ERROR, the `lm_robust` fallback test, fixed below, and the version NOTE)
 - ~~Re-run `devtools::check_win_devel()` after the `lm_robust` and *fastglm* fixes.~~ (2026-12-04: 1 ERROR, see Done)
 - ~~Find why the `fastglm_twopart()` test fails on win-builder~~ (2026-12-05: *fastglm* 0.1.5 names the count part `positive_`; see Done)
