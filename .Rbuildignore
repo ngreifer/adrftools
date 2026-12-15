@@ -15,3 +15,4 @@
 ^\.claude$
 ^CLAUDE\.md$
 ^\.progress-runs$
+^tests/testthat/_problems$

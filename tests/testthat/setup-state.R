@@ -11,7 +11,17 @@
 # `future.globals.maxSize`, or `marginaleffects_model_classes` on the first call
 # to marginaleffects), so only the options that existed when the suite started
 # are compared; a test that adds a new option is not caught.
+#
+# The mocked namespaces are loaded here so that loading one on its first use
+# (e.g., insight, when the package is installed rather than loaded with
+# load_all()) is not reported as a change. Some libraries set environment
+# variables of their own when they are first loaded, which no test controls,
+# so these are not compared: `__KMP_REGISTERED_LIB_<pid>`, set by the OpenMP
+# runtime, and `PROCESSX_NOTIFY_OLD_SIGCHLD`, set by processx (e.g., when a
+# Bayesian model is fit).
 mocked_namespaces <- c("adrftools", "rlang", "insight")
+invisible(lapply(mocked_namespaces, loadNamespace))
+
 start_options <- names(options())
 
 testthat::set_state_inspector(function() {
@@ -26,8 +36,12 @@ testthat::set_state_inspector(function() {
   })
   names(fns) <- mocked_namespaces
 
+  envvars <- as.list(Sys.getenv())
+  envvars <- envvars[!startsWith(names(envvars), "__KMP_REGISTERED_LIB_") &
+                       names(envvars) != "PROCESSX_NOTIFY_OLD_SIGCHLD"]
+
   list(options = options()[start_options],
-       envvars = as.list(Sys.getenv()),
+       envvars = envvars,
        wd = getwd(),
        libpaths = .libPaths(),
        sequential_plan = !isNamespaceLoaded("future") ||

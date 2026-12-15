@@ -58,8 +58,12 @@
 
   # bread() is scaled by the number of units with nonzero weight, but the
   # variance averages over every row of estfun(), including units with zero
-  # weight, so the scales are matched
-  n_bread <- .nobs_units(model)
+  # weight, so the scales are matched. WeightIt's bread() is scaled by every
+  # row already, so its fits are left as they are.
+  n_bread <- {
+    if (.is_weightit_fit(model)) NULL
+    else .nobs_units(model)
+  }
 
   if (!is_null(n_bread) && n_bread > 0 && n_bread < fnrow(infl)) {
     k <- fnrow(infl) / n_bread
@@ -409,6 +413,15 @@
   }
 
   n
+}
+
+# Whether the model is an outcome model fit by WeightIt, whose bread() is
+# scaled by the number of rows of estfun(), including units with zero weight,
+# rather than by nobs(). ordinal_weightit and multinom_weightit fits do not
+# inherit from glm_weightit.
+.is_weightit_fit <- function(model) {
+  inherits(model, c("glm_weightit", "ordinal_weightit", "multinom_weightit",
+                    "coxph_weightit"))
 }
 
 # The weights used to fit the model, from weights() or, when it returns
