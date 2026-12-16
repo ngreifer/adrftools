@@ -1,6 +1,8 @@
 # Changelog
 
-## *adrftools* (development version)
+## *adrftools* 0.2.0
+
+#### New features
 
 - New functions
   [`shift_curve()`](https://ngreifer.github.io/adrftools/reference/shift_curve.md)
@@ -18,23 +20,6 @@
   See the new
   [`vignette("shift-effects")`](https://ngreifer.github.io/adrftools/articles/shift-effects.md)
   for details.
-
-- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) and
-  [`shift_curve()`](https://ngreifer.github.io/adrftools/reference/shift_curve.md)
-  now split their slowest computations over the workers of a *future*
-  plan when one with more than one worker is set and *future* and
-  *future.apply* are installed. These are the bootstrap replicates, the
-  predictions for Bayesian models, the numerical derivatives used in the
-  delta method, and the analyses of the imputed datasets. No argument is
-  involved; setting the plan is all that is needed, and the results do
-  not depend on the number of workers. Each of these computations other
-  than the bootstrap now runs on its own random number stream generated
-  from the current seed, which moves the random number stream on by one
-  draw, so random numbers drawn after the call (e.g., by
-  [`summary()`](https://rdrr.io/r/base/summary.html) for simultaneous
-  confidence intervals) can differ from those of the previous version
-  for the same seed. See the section *Parallelization with future* in
-  [`help("adrf")`](https://ngreifer.github.io/adrftools/reference/adrf.md).
 
 - New function
   [`as_adrf()`](https://ngreifer.github.io/adrftools/reference/as_adrf.md),
@@ -54,17 +39,26 @@
   [`curve_contrast()`](https://ngreifer.github.io/adrftools/reference/curve_contrast.md),
   along with the name of the outcome and the family of the model.
 
-- New [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html)
-  method for `effect_curve` objects, which returns the estimates at the
-  grid points and the limits of the confidence bands that
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) displays, for
-  building custom plots.
-
-- [`print()`](https://rdrr.io/r/base/print.html) for effect curves now
-  displays the number of grid points, the number of subgroups, the
-  sample size (and the number of imputed datasets), and details of the
-  inference, such as the small-sample adjustment of the unconditional
-  variance and the number of bootstrap replicates or posterior draws.
+- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) and
+  [`shift_curve()`](https://ngreifer.github.io/adrftools/reference/shift_curve.md)
+  now support models of categorical outcomes, such as multinomial and
+  ordinal regression models, estimating an effect curve for each
+  category of the outcome (i.e., the average probability of that
+  category). The new `outcome` argument selects categories, in
+  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) and
+  in the effect curve,
+  [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html), and the
+  other functions that take one, and
+  [`curve_contrast()`](https://ngreifer.github.io/adrftools/reference/curve_contrast.md)
+  compares subgroups within each category. With `by`,
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) displays each
+  category in its own panel. When `type` is not supplied, models whose
+  predictions have no `"response"` type, such as
+  [`MASS::polr()`](https://rdrr.io/pkg/MASS/man/polr.html) models, now
+  use their default type. See the section *Categorical outcomes* in
+  [`help("adrf")`](https://ngreifer.github.io/adrftools/reference/adrf.md)
+  for details.
 
 - [`summary.effect_curve()`](https://ngreifer.github.io/adrftools/reference/summary.effect_curve.md)
   and
@@ -81,37 +75,49 @@
   had higher power in simulations with an unevenly distributed
   treatment.
 
-- With `svyglm` models, unconditional standard errors now account for
-  the survey design, including clusters, strata, finite population
-  corrections, calibration, two-phase sampling, and replicate weights.
-  Previously, only the survey weights were used. `cluster` is now
-  ignored with a warning for these models, and `wts` can no longer be
-  supplied, because the design-based variance is valid only when the
-  survey weights are the target weights.
-
 - `subset`, `by`, `cluster`, and `wts` supplied as a variable name can
   now refer to variables in the original dataset that are not in the
   model. Previously, only variables in the model could be used.
 
-- Bootstrapping now refits the model with its own weights multiplied by
-  the bootstrap weights, and, for models fit with a `weightit` object
-  from *WeightIt*, re-estimates the weights in each replicate.
-  Previously, the model was refit with the bootstrap weights multiplied
-  by `wts`, which dropped any weights used to fit the model, and the
-  refit failed when the model was fit inside a function or to data with
-  missing values. Bootstrapping is no longer allowed with `svyglm`
-  models.
-
 - [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) now
-  computes predictions from the model matrix and coefficients only when
-  doing so reproduces the model’s own predictions, and otherwise uses
-  [`marginaleffects::get_predict()`](https://rdrr.io/pkg/marginaleffects/man/get_predict.html).
-  Previously, the choice was made by the model’s class, which gave
-  incorrect estimates for [`lm()`](https://rdrr.io/r/stats/lm.html) and
-  [`glm()`](https://rdrr.io/r/stats/glm.html) models with offsets and
-  errors for *fixest* models and for
-  [`ordinal_weightit()`](https://ngreifer.github.io/WeightIt/reference/ordinal_weightit.html)
-  models with `type = "link"`.
+  finds the dataset used to fit the model when the model’s formula was
+  created in another environment (e.g., passed to the fitting function
+  as a variable), using the dataset stored in the fit (e.g., by
+  [`glm()`](https://rdrr.io/r/stats/glm.html)) or the dataset of that
+  name in the function from which
+  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) is
+  called. Previously, `data` had to be supplied when the formula
+  contained transformed variables (e.g., from
+  [`poly()`](https://rdrr.io/r/stats/poly.html)).
+
+- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) and
+  [`shift_curve()`](https://ngreifer.github.io/adrftools/reference/shift_curve.md)
+  now split their slowest computations over the workers of a *future*
+  plan when one with more than one worker is set and *future* and
+  *future.apply* are installed. These are the bootstrap replicates, the
+  predictions for Bayesian models, the numerical derivatives used in the
+  delta method, and the analyses of the imputed datasets. No argument is
+  involved; setting the plan is all that is needed, and the results do
+  not depend on the number of workers. Each of these computations other
+  than the bootstrap now runs on its own random number stream generated
+  from the current seed, which moves the random number stream on by one
+  draw, so random numbers drawn after the call (e.g., by
+  [`summary()`](https://rdrr.io/r/base/summary.html) for simultaneous
+  confidence intervals) can differ from those of the previous version
+  for the same seed. See the section *Parallelization with future* in
+  [`help("adrf")`](https://ngreifer.github.io/adrftools/reference/adrf.md).
+
+- New [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html)
+  method for `effect_curve` objects, which returns the estimates at the
+  grid points and the limits of the confidence bands that
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) displays, for
+  building custom plots.
+
+- [`print()`](https://rdrr.io/r/base/print.html) for effect curves now
+  displays the number of grid points, the number of subgroups, the
+  sample size (and the number of imputed datasets), and details of the
+  inference, such as the small-sample adjustment of the unconditional
+  variance and the number of bootstrap replicates or posterior draws.
 
 - [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) and
   [`shift_curve()`](https://ngreifer.github.io/adrftools/reference/shift_curve.md)
@@ -129,23 +135,25 @@
   previous computation is used otherwise. Standard errors can differ
   from those of the previous version in the sixth significant digit.
 
-- In
-  [`summary.effect_curve()`](https://ngreifer.github.io/adrftools/reference/summary.effect_curve.md),
-  `method = "imhof"` and `method = "davies"` now use the saddlepoint
-  approximation for p-values below .0001, where the numerical error of
-  these methods can exceed the p-value itself. `method = "saddlepoint"`
-  is now implemented in *adrftools* and no longer requires *survey*;
-  previously, with infinite `df`, it silently used the Satterthwaite
-  approximation. When *CompQuadForm* is not installed, the default
-  method is now `"saddlepoint"` rather than `"sim"`.
+- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) is
+  faster and uses much less memory. The model matrix is now built for
+  one treatment value at a time rather than for all of them at once.
+  Influence functions for unconditional standard errors for models fit
+  with *WeightIt* are also no longer computed twice. Omnibus tests and
+  projections of bootstrapped and Bayesian effect curves are faster when
+  no transformation is used.
 
-- With
-  [`glm_weightit()`](https://ngreifer.github.io/WeightIt/reference/glm_weightit.html)
-  models fit with `vcov = "HC0"`, unconditional standard errors in
-  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) now
-  treat the weights as fixed, consistent with the model’s own covariance
-  matrix. Previously, the estimation of the weights was always accounted
-  for.
+- Models with offsets now use the faster path in which predictions are
+  computed from the model matrix and coefficients.
+
+- Evaluating bootstrapped and Bayesian effect curves and computing
+  contrasts and reference curves from them is now much faster.
+
+- `method = "sim"` in
+  [`summary.effect_curve()`](https://ngreifer.github.io/adrftools/reference/summary.effect_curve.md)
+  is now faster and uses much less memory.
+
+#### Changes in behavior
 
 - The unconditional variance in
   [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md),
@@ -167,8 +175,178 @@
   the clustered analog of HC2, for
   [`lm()`](https://rdrr.io/r/stats/lm.html) and
   [`glm()`](https://rdrr.io/r/stats/glm.html) models, in place of the
-  \\G/(G-1)\\ adjustment. Other models use the CR1 adjustment,
+  \\\frac{G}{G-1}\\ adjustment. Other models use the CR1 adjustment,
   \\\frac{G}{G-1}\frac{n-1}{n-p}\\, with a message.
+
+- With `svyglm` models, unconditional standard errors now account for
+  the survey design, including clusters, strata, finite population
+  corrections, calibration, two-phase sampling, and replicate weights.
+  Previously, only the survey weights were used. `cluster` is now
+  ignored with a warning for these models, and `wts` can no longer be
+  supplied, because the design-based variance is valid only when the
+  survey weights are the target weights.
+
+- Bootstrapping now refits the model with its own weights multiplied by
+  the bootstrap weights, and, for models fit with a `weightit` object
+  from *WeightIt*, re-estimates the weights in each replicate.
+  Previously, the model was refit with the bootstrap weights multiplied
+  by `wts`, which dropped any weights used to fit the model, and the
+  refit failed when the model was fit inside a function or to data with
+  missing values. Bootstrapping is no longer allowed with `svyglm`
+  models.
+
+- With
+  [`glm_weightit()`](https://ngreifer.github.io/WeightIt/reference/glm_weightit.html)
+  models fit with `vcov = "HC0"`, unconditional standard errors in
+  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) now
+  treat the weights as fixed, consistent with the model’s own covariance
+  matrix. Previously, the estimation of the weights was always accounted
+  for.
+
+- With multiply imputed data, the degrees of freedom used for tests and
+  confidence intervals now account for the between-imputation variance,
+  using the method of Reiter (2007), or of Li, Raghunathan, and
+  Rubin (1991) when the complete-data degrees of freedom are infinite.
+  Previously, the smallest complete-data degrees of freedom across the
+  imputed datasets were used, so inference for generalized linear models
+  used the normal distribution regardless of the number of imputations.
+
+- Simultaneous confidence intervals, bands, and p-values in
+  [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html), and
+  [`point_contrast()`](https://ngreifer.github.io/adrftools/reference/point_contrast.md)
+  are now computed using code from the
+  [*simultaneous*](https://github.com/ngreifer/simultaneous) package,
+  which is included in *adrftools* until *simultaneous* is available on
+  CRAN; *mvtnorm* is no longer a dependency. With Wald inference and
+  many estimates, the critical values and p-values are much faster and
+  more accurate than those of
+  [`mvtnorm::qmvt()`](https://rdrr.io/pkg/mvtnorm/man/qmvt.html) and
+  [`mvtnorm::pmvt()`](https://rdrr.io/pkg/mvtnorm/man/pmvt.html) (e.g.,
+  under a second rather than 18 seconds for a plot of six curves), and
+  non-integer degrees of freedom are now used as they are. The three
+  functions now use the same method, so their intervals and bands agree;
+  for the same seed, the critical values differ slightly from those of
+  the previous version.
+
+- Simultaneous p-values for Bayesian models are now computed by
+  inverting the simultaneous intervals. Previously, they were smaller
+  than the pointwise p-values. The calibrated tail probability of the
+  simultaneous intervals (Montiel Olea and Plagborg-Møller, 2019) is now
+  found exactly rather than by root finding, which also fixes an error
+  that could occur with few posterior draws.
+
+- In
+  [`summary.effect_curve()`](https://ngreifer.github.io/adrftools/reference/summary.effect_curve.md),
+  `method = "imhof"` and `method = "davies"` now use the saddlepoint
+  approximation for p-values below .0001, where the numerical error of
+  these methods can exceed the p-value itself. `method = "saddlepoint"`
+  is now implemented in *adrftools* and no longer requires *survey*;
+  previously, with infinite `df`, it silently used the Satterthwaite
+  approximation. When *CompQuadForm* is not installed, the default
+  method is now `"saddlepoint"` rather than `"sim"`.
+
+- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) now
+  computes predictions from the model matrix and coefficients only when
+  doing so reproduces the model’s own predictions, and otherwise uses
+  [`marginaleffects::get_predict()`](https://rdrr.io/pkg/marginaleffects/man/get_predict.html).
+  Previously, the choice was made by the model’s class, which gave
+  incorrect estimates for [`lm()`](https://rdrr.io/r/stats/lm.html) and
+  [`glm()`](https://rdrr.io/r/stats/glm.html) models with offsets and
+  errors for *fixest* models and for
+  [`ordinal_weightit()`](https://ngreifer.github.io/WeightIt/reference/ordinal_weightit.html)
+  models with `type = "link"`.
+
+- [`amef()`](https://ngreifer.github.io/adrftools/reference/amef.md)
+  applied to a reference curve now returns a plain AMEF, which is what
+  it computed, since subtracting a reference value does not change the
+  derivative. Previously, the result was labeled, plotted, and tested as
+  a reference curve even though it was not 0 at the reference point. Use
+  [`reference_curve()`](https://ngreifer.github.io/adrftools/reference/reference_curve.md)
+  on the output of
+  [`amef()`](https://ngreifer.github.io/adrftools/reference/amef.md) to
+  compute a reference AMEF.
+
+- Evaluating an effect curve at treatment values outside the range of
+  its grid points now gives an error, as does a value of `reference`
+  outside that range in
+  [`reference_curve()`](https://ngreifer.github.io/adrftools/reference/reference_curve.md).
+  Values outside it by no more than 0.1% of its width (e.g., an end
+  point supplied as it was printed, after rounding) are treated as the
+  nearest end point. Previously, effect curves were extrapolated beyond
+  their grid points, which gave unstable estimates and `NA` estimates
+  just past the end points, and `reference` could be up to 1% of the
+  width beyond them.
+
+- `transform` in
+  [`summary.curve_est()`](https://ngreifer.github.io/adrftools/reference/summary.curve_est.md),
+  [`plot.effect_curve()`](https://ngreifer.github.io/adrftools/reference/plot.effect_curve.md),
+  [`summary.effect_curve()`](https://ngreifer.github.io/adrftools/reference/summary.effect_curve.md),
+  and
+  [`curve_projection()`](https://ngreifer.github.io/adrftools/reference/curve_projection.md)
+  now accepts only transformations with a known inverse and derivative:
+  `TRUE`, `FALSE`, a family object, a link object (e.g., from
+  [`make.link()`](https://rdrr.io/r/stats/make.link.html)), or one of
+  `log`, `sqrt`, `exp`, `qlogis`, and `qnorm`. Previously, any function
+  could be supplied and was inverted and differentiated numerically,
+  which gave incorrect confidence limits when more than a few estimates
+  were computed or when an estimate was near the boundary of the
+  transformation.
+
+- `vcov` can now be `"HC0"`, `"HC1"`, `"HC2"`, or `"HC3"` when `cluster`
+  is supplied to
+  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md), in
+  which case it is passed as the type to
+  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html).
+  Supplying `cluster` with any other string besides `"unconditional"`,
+  `"conditional"`, `"boot"`, and `"fwb"`, or when `vcov` is a function
+  or formula, now gives an error. Previously, these were ignored and the
+  default cluster-robust covariance matrix was used.
+
+- Multiway cluster-robust covariance matrices now have negative
+  eigenvalues set to 0, as with `sandwich::vcovCL(fix = TRUE)`.
+  Clustering levels with no units are now dropped, and a clustering
+  variable with a single cluster gives an error. Previously, these gave
+  missing or infinite variances.
+
+- `wts` in
+  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) is
+  now checked for missing, non-finite, and negative values and for a
+  positive sum in each subgroup.
+
+- `subset` in
+  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) now
+  gives an informative error when it is a factor, contains character
+  values that are not row names, or contains row numbers that are out of
+  range or that mix positive and negative values. Previously, factors
+  gave an unrelated error and the other values gave incorrect results or
+  were ignored.
+
+- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) now
+  gives informative errors when `subset` selects no units, the two
+  values in `range` are equal, or a variable in `by` has missing values.
+
+- Informative errors are now given when
+  [`anova()`](https://rdrr.io/r/stats/anova.html) is used with
+  `vcov = "none"`,
+  [`curve_contrast()`](https://ngreifer.github.io/adrftools/reference/curve_contrast.md)
+  is used with a single subgroup, a projection model has more
+  coefficients than the number of treatment values at which the effect
+  curve was computed or has linearly dependent terms, or the treatment
+  is named `subset` or shares a name with an object used internally by
+  the effect curve. `subset = TRUE` when evaluating or summarizing an
+  effect curve now selects all subgroups.
+
+- [`anova()`](https://rdrr.io/r/stats/anova.html) for `curve_projection`
+  objects now gives an error when the projections use different
+  transformations.
+
+- Estimates on a very small scale are now printed with enough digits to
+  be read rather than as 0.
+
+- Error messages now use *arg*, which is a new dependency.
+
+#### Bug fixes
 
 - Fixed a bug in
   [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) in
@@ -193,45 +371,6 @@
   *sandwich*’s methods for these fits do not use the weights the way
   `rlm()` does.
 
-- Error messages now use *arg*, which is a new dependency.
-
-- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) and
-  [`shift_curve()`](https://ngreifer.github.io/adrftools/reference/shift_curve.md)
-  now support models of categorical outcomes, such as multinomial and
-  ordinal regression models, estimating an effect curve for each
-  category of the outcome (i.e., the average probability of that
-  category). The new `outcome` argument selects categories, in
-  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) and
-  in the effect curve,
-  [`summary()`](https://rdrr.io/r/base/summary.html),
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html), and the
-  other functions that take one, and
-  [`curve_contrast()`](https://ngreifer.github.io/adrftools/reference/curve_contrast.md)
-  compares subgroups within each category. With `by`,
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) displays each
-  category in its own panel. When `type` is not supplied, models whose
-  predictions have no `"response"` type, such as
-  [`MASS::polr()`](https://rdrr.io/pkg/MASS/man/polr.html) models, now
-  use their default type. See the section *Categorical outcomes* in
-  [`help("adrf")`](https://ngreifer.github.io/adrftools/reference/adrf.md)
-  for details.
-
-- `wts` in
-  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) is
-  now checked for missing, non-finite, and negative values and for a
-  positive sum in each subgroup.
-
-- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) now
-  finds the dataset used to fit the model when the model’s formula was
-  created in another environment (e.g., passed to the fitting function
-  as a variable), using the dataset stored in the fit (e.g., by
-  [`glm()`](https://rdrr.io/r/stats/glm.html)) or the dataset of that
-  name in the function from which
-  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) is
-  called. Previously, `data` had to be supplied when the formula
-  contained transformed variables (e.g., from
-  [`poly()`](https://rdrr.io/r/stats/poly.html)).
-
 - Fixed a bug in
   [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) in
   which models fit with a weight of zero for some units gave an error.
@@ -243,14 +382,6 @@
   and
   [`sandwich::bread()`](https://zeileis.codeberg.page/sandwich/reference/bread.html)
   methods for them.
-
-- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) and
-  [`shift_curve()`](https://ngreifer.github.io/adrftools/reference/shift_curve.md)
-  now support multinomial logit models fit with
-  [`fastglm::fastglm_multinom()`](https://jaredhuling.org/fastglm/reference/fastglm_multinom.html)
-  (*fastglm* 0.1.5 and later), with the probability of each category as
-  the default `type` and the unconditional variance computed from the
-  scores of the model.
 
 - Fixed a bug in
   [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) in
@@ -267,25 +398,6 @@
   models), which previously also had standard errors of 0; the bootstrap
   can be used for these models instead.
 
-- Multiway cluster-robust covariance matrices now have negative
-  eigenvalues set to 0, as with `sandwich::vcovCL(fix = TRUE)`.
-  Clustering levels with no units are now dropped, and a clustering
-  variable with a single cluster gives an error. Previously, these gave
-  missing or infinite variances.
-
-- [`anova()`](https://rdrr.io/r/stats/anova.html) for `curve_projection`
-  objects now gives an error when the projections use different
-  transformations.
-
-- Models with offsets now use the faster path in which predictions are
-  computed from the model matrix and coefficients.
-
-- Evaluating bootstrapped and Bayesian effect curves and computing
-  contrasts and reference curves from them is now much faster.
-
-- Estimates on a very small scale are now printed with enough digits to
-  be read rather than as 0.
-
 - Fixed a bug in [`summary()`](https://rdrr.io/r/base/summary.html),
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html),
   [`point_contrast()`](https://ngreifer.github.io/adrftools/reference/point_contrast.md),
@@ -295,122 +407,6 @@
   outcome on a very small scale) were treated as having no variance,
   giving no test statistics or p-values and an error with simultaneous
   inference. Standard errors are now compared to the largest one.
-
-- With multiply imputed data, the degrees of freedom used for tests and
-  confidence intervals now account for the between-imputation variance,
-  using the method of Reiter (2007), or of Li, Raghunathan, and
-  Rubin (1991) when the complete-data degrees of freedom are infinite.
-  Previously, the smallest complete-data degrees of freedom across the
-  imputed datasets were used, so inference for generalized linear models
-  used the normal distribution regardless of the number of imputations.
-
-- `vcov` can now be `"HC0"`, `"HC1"`, `"HC2"`, or `"HC3"` when `cluster`
-  is supplied to
-  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md), in
-  which case it is passed as the type to
-  [`sandwich::vcovCL()`](https://zeileis.codeberg.page/sandwich/reference/vcovCL.html).
-  Supplying `cluster` with any other string besides `"unconditional"`,
-  `"conditional"`, `"boot"`, and `"fwb"`, or when `vcov` is a function
-  or formula, now gives an error. Previously, these were ignored and the
-  default cluster-robust covariance matrix was used.
-
-- `subset` in
-  [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) now
-  gives an informative error when it is a factor, contains character
-  values that are not row names, or contains row numbers that are out of
-  range or that mix positive and negative values. Previously, factors
-  gave an unrelated error and the other values gave incorrect results or
-  were ignored.
-
-- `transform` in
-  [`summary.curve_est()`](https://ngreifer.github.io/adrftools/reference/summary.curve_est.md),
-  [`plot.effect_curve()`](https://ngreifer.github.io/adrftools/reference/plot.effect_curve.md),
-  [`summary.effect_curve()`](https://ngreifer.github.io/adrftools/reference/summary.effect_curve.md),
-  and
-  [`curve_projection()`](https://ngreifer.github.io/adrftools/reference/curve_projection.md)
-  now accepts only transformations with a known inverse and derivative:
-  `TRUE`, `FALSE`, a family object, a link object (e.g., from
-  [`make.link()`](https://rdrr.io/r/stats/make.link.html)), or one of
-  `log`, `sqrt`, `exp`, `qlogis`, and `qnorm`. Previously, any function
-  could be supplied and was inverted and differentiated numerically,
-  which gave incorrect confidence limits when more than a few estimates
-  were computed or when an estimate was near the boundary of the
-  transformation.
-
-- [`amef()`](https://ngreifer.github.io/adrftools/reference/amef.md)
-  applied to a reference curve now returns a plain AMEF, which is what
-  it computed, since subtracting a reference value does not change the
-  derivative. Previously, the result was labeled, plotted, and tested as
-  a reference curve even though it was not 0 at the reference point. Use
-  [`reference_curve()`](https://ngreifer.github.io/adrftools/reference/reference_curve.md)
-  on the output of
-  [`amef()`](https://ngreifer.github.io/adrftools/reference/amef.md) to
-  compute a reference AMEF.
-
-- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) now
-  gives informative errors when `subset` selects no units, the two
-  values in `range` are equal, or a variable in `by` has missing values.
-
-- Evaluating an effect curve at treatment values outside the range of
-  its grid points now gives an error, as does a value of `reference`
-  outside that range in
-  [`reference_curve()`](https://ngreifer.github.io/adrftools/reference/reference_curve.md).
-  Values outside it by no more than 0.1% of its width (e.g., an end
-  point supplied as it was printed, after rounding) are treated as the
-  nearest end point. Previously, effect curves were extrapolated beyond
-  their grid points, which gave unstable estimates and `NA` estimates
-  just past the end points, and `reference` could be up to 1% of the
-  width beyond them.
-
-- Informative errors are now given when
-  [`anova()`](https://rdrr.io/r/stats/anova.html) is used with
-  `vcov = "none"`,
-  [`curve_contrast()`](https://ngreifer.github.io/adrftools/reference/curve_contrast.md)
-  is used with a single subgroup, a projection model has more
-  coefficients than the number of treatment values at which the effect
-  curve was computed or has linearly dependent terms, or the treatment
-  is named `subset` or shares a name with an object used internally by
-  the effect curve. `subset = TRUE` when evaluating or summarizing an
-  effect curve now selects all subgroups.
-
-- Simultaneous confidence intervals, bands, and p-values in
-  [`summary()`](https://rdrr.io/r/base/summary.html),
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html), and
-  [`point_contrast()`](https://ngreifer.github.io/adrftools/reference/point_contrast.md)
-  are now computed using code from the
-  [*simultaneous*](https://github.com/ngreifer/simultaneous) package,
-  which is included in *adrftools* until *simultaneous* is available on
-  CRAN; *mvtnorm* is no longer a dependency. With Wald inference and
-  many estimates, the critical values and p-values are much faster and
-  more accurate than those of
-  [`mvtnorm::qmvt()`](https://rdrr.io/pkg/mvtnorm/man/qmvt.html) and
-  [`mvtnorm::pmvt()`](https://rdrr.io/pkg/mvtnorm/man/pmvt.html) (e.g.,
-  under a second rather than 18 seconds for a plot of six curves), and
-  non-integer degrees of freedom are now used as they are. The three
-  functions now use the same method, so their intervals and bands agree;
-  for the same seed, the critical values differ slightly from those of
-  the previous version.
-
-- `method = "sim"` in
-  [`summary.effect_curve()`](https://ngreifer.github.io/adrftools/reference/summary.effect_curve.md)
-  is now faster and uses much less memory.
-
-- [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) is
-  faster and uses much less memory. The model matrix is now built for
-  one treatment value at a time rather than for all of them at once (on
-  the [`?adrf`](https://ngreifer.github.io/adrftools/reference/adrf.md)
-  example with `n = 201`, peak memory fell from about 450 MB to about
-  170 MB). Influence functions for unconditional standard errors for
-  models fit with *WeightIt* are also no longer computed twice. Omnibus
-  tests and projections of bootstrapped and Bayesian effect curves are
-  faster when no transformation is used.
-
-- Simultaneous p-values for Bayesian models are now computed by
-  inverting the simultaneous intervals. Previously, they were smaller
-  than the pointwise p-values. The calibrated tail probability of the
-  simultaneous intervals (Montiel Olea and Plagborg-Møller, 2019) is now
-  found exactly rather than by root finding, which also fixes an error
-  that could occur with few posterior draws.
 
 - Fixed a bug in
   [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md) in
