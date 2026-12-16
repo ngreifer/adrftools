@@ -11,8 +11,6 @@ adrftools News and Updates
 
 * `adrf()` and `shift_curve()` now support models of categorical outcomes, such as multinomial and ordinal regression models, estimating an effect curve for each category of the outcome (i.e., the average probability of that category). The new `outcome` argument selects categories, in `adrf()` and in the effect curve, `summary()`, `plot()`, and the other functions that take one, and `curve_contrast()` compares subgroups within each category. With `by`, `plot()` displays each category in its own panel. When `type` is not supplied, models whose predictions have no `"response"` type, such as `MASS::polr()` models, now use their default type. See the section *Categorical outcomes* in `help("adrf")` for details.
 
-* `adrf()` and `shift_curve()` now support multinomial logit models fit with `fastglm::fastglm_multinom()` (*fastglm* 0.1.5 and later), with the probability of each category as the default `type` and the unconditional variance computed from the scores of the model.
-
 * `summary.effect_curve()` and `curve_projection()` have a new argument, `integrate`, which controls how treatment values are weighted in the omnibus test statistic and in the projection. The default, `"uniform"`, weights all treatment values in the range of the effect curve equally, as before; `"empirical"` weights them by a kernel density estimate of the treatment, computed by `adrf()` from all units used (within each subgroup, and weighted by `wts`). Empirical weighting gives less weight to sparse regions of the treatment, where the effect curve is estimated least precisely, and had higher power in simulations with an unevenly distributed treatment.
 
 * `subset`, `by`, `cluster`, and `wts` supplied as a variable name can now refer to variables in the original dataset that are not in the model. Previously, only variables in the model could be used.
@@ -27,7 +25,7 @@ adrftools News and Updates
 
 * `adrf()` and `shift_curve()` are now much faster for models fit with `mgcv::gam()`, `betareg::betareg()`, `MASS::polr()`, and `fixest::feols()`, whose standard errors now use analytic rather than numerical derivatives of the predictions (e.g., 7 rather than 77 seconds for a `gam()` model with three smooths), and for Bayesian generalized linear models fit with *rstanarm* or *brms*, whose posterior draws are now computed from the model matrix and the draws of the coefficients. Each is used only when it reproduces the model's own predictions, and the previous computation is used otherwise. Standard errors can differ from those of the previous version in the sixth significant digit.
 
-* `adrf()` is faster and uses much less memory. The model matrix is now built for one treatment value at a time rather than for all of them at once (on the `?adrf` example with `n = 201`, peak memory fell from about 450 MB to about 170 MB). Influence functions for unconditional standard errors for models fit with *WeightIt* are also no longer computed twice. Omnibus tests and projections of bootstrapped and Bayesian effect curves are faster when no transformation is used.
+* `adrf()` is faster and uses much less memory. The model matrix is now built for one treatment value at a time rather than for all of them at once. Influence functions for unconditional standard errors for models fit with *WeightIt* are also no longer computed twice. Omnibus tests and projections of bootstrapped and Bayesian effect curves are faster when no transformation is used.
 
 * Models with offsets now use the faster path in which predictions are computed from the model matrix and coefficients.
 
@@ -39,7 +37,7 @@ adrftools News and Updates
 
 * The unconditional variance in `adrf()`, the default, now applies the HC2 small-sample adjustment of MacKinnon and White (1985), dividing each unit's influence on the model coefficients by $\sqrt{1 - h_i}$, where $h_i$ is its leverage. Previously, the variance had the downward bias of the HC0 sandwich estimator, which is largest at the extremes of the treatment and made the omnibus tests in `summary.effect_curve()` reject a true null hypothesis too often in small samples. The adjustment is not used with `svyglm` models; for models whose leverages cannot be found, the HC1 adjustment $\frac{n}{n-p}$ is used instead with a message.
 
-* With `cluster`, the unconditional variance in `adrf()` now uses the CR2 adjustment described by Pustejovsky and Tipton (2018), the clustered analog of HC2, for `lm()` and `glm()` models, in place of the $G/(G-1)$ adjustment. Other models use the CR1 adjustment, $\frac{G}{G-1}\frac{n-1}{n-p}$, with a message.
+* With `cluster`, the unconditional variance in `adrf()` now uses the CR2 adjustment described by Pustejovsky and Tipton (2018), the clustered analog of HC2, for `lm()` and `glm()` models, in place of the $\frac{G}{G-1}$ adjustment. Other models use the CR1 adjustment, $\frac{G}{G-1}\frac{n-1}{n-p}$, with a message.
 
 * With `svyglm` models, unconditional standard errors now account for the survey design, including clusters, strata, finite population corrections, calibration, two-phase sampling, and replicate weights. Previously, only the survey weights were used. `cluster` is now ignored with a warning for these models, and `wts` can no longer be supplied, because the design-based variance is valid only when the survey weights are the target weights.
 

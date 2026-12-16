@@ -17,3 +17,6 @@ _dev/omnibus-size-study/*.part-*.rds
 tests/testthat/_problems
 _dev/omnibus-test-choice/*.part-*.rds
 _dev/omnibus-test-choice/*-smoke*.rds
+_dev/posterior-omnibus/results.rds
+_dev/band-flat-test/*.part-*.rds
+_dev/band-flat-test/sim-results.rds

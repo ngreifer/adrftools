@@ -1,0 +1,132 @@
+===== stan_glm, true ADRF flat =====
+
+-- flat --
+Posterior Omnibus Curve Test (prototype)
+H0: curve is flat for A between -2.3 and 2.5
+
+ RMS dev. 95% radius P (post.) P (sup-t) P (Wald)
+    0.165      0.286     0.479     0.428    0.468
+
+2,000 posterior draws; integrate = "uniform"
+
+===== stan_glm, true ADRF linear (slope .5) =====
+
+-- flat --
+Posterior Omnibus Curve Test (prototype)
+H0: curve is flat for A between -2.687 and 2.291
+
+ RMS dev. 95% radius P (post.) P (sup-t) P (Wald)
+    0.788      0.285    <5e-04    <5e-04    0.000
+
+2,000 posterior draws; integrate = "uniform"
+
+-- linear --
+Posterior Omnibus Curve Test (prototype)
+H0: curve is linear for A between -2.687 and 2.291
+
+ RMS dev. 95% radius P (post.) P (sup-t) P (Wald)
+   0.0484      0.207     0.911     0.921    0.915
+
+2,000 posterior draws; integrate = "uniform"
+
+===== stan_glm, true ADRF quadratic (.4 A^2) =====
+
+-- flat --
+Posterior Omnibus Curve Test (prototype)
+H0: curve is flat for A between -2.414 and 2.55
+
+ RMS dev. 95% radius P (post.) P (sup-t) P (Wald)
+    0.965      0.293    <5e-04    <5e-04    0.000
+
+2,000 posterior draws; integrate = "uniform"
+
+-- linear --
+Posterior Omnibus Curve Test (prototype)
+H0: curve is linear for A between -2.414 and 2.55
+
+ RMS dev. 95% radius P (post.) P (sup-t) P (Wald)
+    0.962      0.197    <5e-04    <5e-04    0.000
+
+2,000 posterior draws; integrate = "uniform"
+
+-- flat_empirical --
+Posterior Omnibus Curve Test (prototype)
+H0: curve is flat for A between -2.414 and 2.55
+
+ RMS dev. 95% radius P (post.) P (sup-t) P (Wald)
+    0.808      0.258    <5e-04    <5e-04    0.000
+
+2,000 posterior draws; integrate = "empirical"
+
+===== stan_glm logistic, nhanes3lead, P(Block >= 12) by Male =====
+
+-- flat --
+Posterior Omnibus Curve Test (prototype)
+H0: curve is flat for logBLL between -0.357 and 2.425
+
+ Male RMS dev. 95% radius P (post.) P (sup-t) P (Wald)
+    0   0.0369     0.0262     0.002    <5e-04    0.002
+    1   0.0679     0.0308    <5e-04    <5e-04    0.000
+
+2,000 posterior draws; integrate = "uniform"
+
+-- linear_transformed --
+Posterior Omnibus Curve Test (prototype)
+H0: curve is linear for logBLL between -0.357 and 2.425
+
+ Male RMS dev. 95% radius P (post.) P (sup-t) P (Wald)
+    0  0.00204     0.0199     0.975     0.933    0.976
+    1  0.02040     0.0233     0.104     0.166    0.109
+
+2,000 posterior draws; integrate = "uniform"
+
+-- linear_untransformed --
+Posterior Omnibus Curve Test (prototype)
+H0: curve is linear for logBLL between -0.357 and 2.425
+
+ Male RMS dev. 95% radius P (post.) P (sup-t) P (Wald)
+    0  0.00305     0.0194     0.927     0.928    0.934
+    1  0.01420     0.0235     0.350     0.311    0.339
+
+2,000 posterior draws; integrate = "uniform"
+
+-- contrast_zero --
+Posterior Omnibus Curve Test (prototype)
+H0: curve is 0 for logBLL between -0.357 and 2.425
+
+                contrast RMS dev. 95% radius P (post.) P (sup-t) P (Wald)
+ [Male = 1] - [Male = 0]   0.0885     0.0436    <5e-04    <5e-04    0.000
+
+2,000 posterior draws; integrate = "uniform"
+
+===== BART (dbarts), true ADRF flat =====
+
+-- flat --
+Posterior Omnibus Curve Test (prototype)
+H0: curve is flat for A between -2.3 and 2.5
+
+ RMS dev. 95% radius P (post.) P (sup-t) P (Wald)
+    0.197      0.429     0.956     0.994    0.988
+
+2,000 posterior draws; integrate = "uniform"
+
+===== BART (dbarts), true ADRF quadratic (.4 A^2) =====
+
+-- flat --
+Posterior Omnibus Curve Test (prototype)
+H0: curve is flat for A between -2.414 and 2.55
+
+ RMS dev. 95% radius P (post.) P (sup-t) P (Wald)
+    0.919      0.505    <5e-04    <5e-04    0.000
+
+2,000 posterior draws; integrate = "uniform"
+
+-- linear --
+Posterior Omnibus Curve Test (prototype)
+H0: curve is linear for A between -2.414 and 2.55
+
+ RMS dev. 95% radius P (post.) P (sup-t) P (Wald)
+    0.918      0.458    <5e-04    <5e-04    0.000
+
+2,000 posterior draws; integrate = "uniform"
+
