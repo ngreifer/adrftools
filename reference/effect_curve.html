@@ -5,25 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Effect curve objects — effect_curve"><meta name="description" content="An effect_curve object is a function that takes in values of the treatment and produces estimates of the effect curve at those values. effect_curve objects are produced by adrf() and shift_curve() and by functions that modify effect curves, such as amef(), curve_contrast(), reference_curve(), and curve_projection(). The output of an effect_curve object is a curve_est object containing the effect curve estimates. This page describes effect_curve and curve_est objects.
-Usage
-
-
-f &amp;lt;- adrf(x, ...)
-
-f({treat}, subset = NULL, outcome = NULL)
-
-
-"><meta property="og:description" content="An effect_curve object is a function that takes in values of the treatment and produces estimates of the effect curve at those values. effect_curve objects are produced by adrf() and shift_curve() and by functions that modify effect curves, such as amef(), curve_contrast(), reference_curve(), and curve_projection(). The output of an effect_curve object is a curve_est object containing the effect curve estimates. This page describes effect_curve and curve_est objects.
-Usage
-
-
-f &amp;lt;- adrf(x, ...)
-
-f({treat}, subset = NULL, outcome = NULL)
-
-
-"><meta property="og:image" content="https://ngreifer.github.io/adrftools/logo.svg"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Effect curve objects — effect_curve"><meta name="description" content="An effect_curve object is a function that takes in values of the treatment and produces estimates of the effect curve at those values. effect_curve objects are produced by adrf() and shift_curve() and by functions that modify effect curves, such as amef(), curve_contrast(), reference_curve(), and curve_projection(). The output of an effect_curve object is a curve_est object containing the effect curve estimates. This page describes effect_curve and curve_est objects. In the usage below, f stands for an effect_curve object (e.g., the output of a call to adrf())."><meta property="og:description" content="An effect_curve object is a function that takes in values of the treatment and produces estimates of the effect curve at those values. effect_curve objects are produced by adrf() and shift_curve() and by functions that modify effect curves, such as amef(), curve_contrast(), reference_curve(), and curve_projection(). The output of an effect_curve object is a curve_est object containing the effect curve estimates. This page describes effect_curve and curve_est objects. In the usage below, f stands for an effect_curve object (e.g., the output of a call to adrf())."><meta property="og:image" content="https://ngreifer.github.io/adrftools/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -68,18 +50,16 @@ f({treat}, subset = NULL, outcome = NULL)
     </div>
 
     <div class="ref-description section level2">
-    <p>An <code>effect_curve</code> object is a function that takes in values of the treatment and produces estimates of the effect curve at those values. <code>effect_curve</code> objects are produced by <code><a href="adrf.html">adrf()</a></code> and <code><a href="shift_curve.html">shift_curve()</a></code> and by functions that modify effect curves, such as <code><a href="amef.html">amef()</a></code>, <code><a href="curve_contrast.html">curve_contrast()</a></code>, <code><a href="reference_curve.html">reference_curve()</a></code>, and <code><a href="curve_projection.html">curve_projection()</a></code>. The output of an <code>effect_curve</code> object is a <code>curve_est</code> object containing the effect curve estimates. This page describes <code>effect_curve</code> and <code>curve_est</code> objects.</p><div class="section">
-<h3 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a></h3>
-
-
-<div class="sourceCode"><pre><code><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/adrf.html">adrf</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu">f</span><span class="op">(</span><span class="op">{</span><span class="va">treat</span><span class="op">}</span>, subset <span class="op">=</span> <span class="cn">NULL</span>, outcome <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
-
-</div>
-
+    <p>An <code>effect_curve</code> object is a function that takes in values of the treatment and produces estimates of the effect curve at those values. <code>effect_curve</code> objects are produced by <code><a href="adrf.html">adrf()</a></code> and <code><a href="shift_curve.html">shift_curve()</a></code> and by functions that modify effect curves, such as <code><a href="amef.html">amef()</a></code>, <code><a href="curve_contrast.html">curve_contrast()</a></code>, <code><a href="reference_curve.html">reference_curve()</a></code>, and <code><a href="curve_projection.html">curve_projection()</a></code>. The output of an <code>effect_curve</code> object is a <code>curve_est</code> object containing the effect curve estimates. This page describes <code>effect_curve</code> and <code>curve_est</code> objects. In the usage below, <code>f</code> stands for an <code>effect_curve</code> object (e.g., the output of a call to <code><a href="adrf.html">adrf()</a></code>).</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">f</span><span class="op">(</span><span class="op">{</span><span class="va">treat</span><span class="op">}</span>, subset <span class="op">=</span> <span class="cn">NULL</span>, outcome <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'curve_est'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fl">3L</span>, <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"digits"</span><span class="op">)</span> <span class="op">-</span> <span class="fl">3L</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>

@@ -25,10 +25,8 @@
 
 ## Compute and contrast points on an effect curve
 
-- [`effect_curve`](https://ngreifer.github.io/adrftools/reference/effect_curve.md)
-  [`effect_curve-class`](https://ngreifer.github.io/adrftools/reference/effect_curve.md)
-  [`curve_est`](https://ngreifer.github.io/adrftools/reference/effect_curve.md)
-  [`curve_est-class`](https://ngreifer.github.io/adrftools/reference/effect_curve.md)
+- [`f()`](https://ngreifer.github.io/adrftools/reference/effect_curve.md)
+  [`print(`*`<curve_est>`*`)`](https://ngreifer.github.io/adrftools/reference/effect_curve.md)
   : Effect curve objects
 - [`summary(`*`<curve_est>`*`)`](https://ngreifer.github.io/adrftools/reference/summary.curve_est.md)
   [`coef(`*`<curve_est>`*`)`](https://ngreifer.github.io/adrftools/reference/summary.curve_est.md)

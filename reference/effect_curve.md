@@ -13,13 +13,18 @@ and
 [`curve_projection()`](https://ngreifer.github.io/adrftools/reference/curve_projection.md).
 The output of an `effect_curve` object is a `curve_est` object
 containing the effect curve estimates. This page describes
-`effect_curve` and `curve_est` objects.
+`effect_curve` and `curve_est` objects. In the usage below, `f` stands
+for an `effect_curve` object (e.g., the output of a call to
+[`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md)).
 
-### Usage
+## Usage
 
-    f <- adrf(x, ...)
+``` r
+f({treat}, subset = NULL, outcome = NULL)
 
-    f({treat}, subset = NULL, outcome = NULL)
+# S3 method for class 'curve_est'
+print(x, digits = max(3L, getOption("digits") - 3L), ...)
+```
 
 ## Arguments
 
