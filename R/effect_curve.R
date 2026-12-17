@@ -3,14 +3,12 @@
 #' @aliases effect_curve-class curve_est curve_est-class
 #'
 #' @description
-#' An `effect_curve` object is a function that takes in values of the treatment and produces estimates of the effect curve at those values. `effect_curve` objects are produced by [adrf()] and [shift_curve()] and by functions that modify effect curves, such as [amef()], [curve_contrast()], [reference_curve()], and [curve_projection()]. The output of an `effect_curve` object is a `curve_est` object containing the effect curve estimates. This page describes `effect_curve` and `curve_est` objects.
+#' An `effect_curve` object is a function that takes in values of the treatment and produces estimates of the effect curve at those values. `effect_curve` objects are produced by [adrf()] and [shift_curve()] and by functions that modify effect curves, such as [amef()], [curve_contrast()], [reference_curve()], and [curve_projection()]. The output of an `effect_curve` object is a `curve_est` object containing the effect curve estimates. This page describes `effect_curve` and `curve_est` objects. In the usage below, `f` stands for an `effect_curve` object (e.g., the output of a call to [adrf()]).
 #'
 #' @usage
-#' \special{f <- adrf(x, ...)}
-#'
 #' \special{f(\{treat\}, subset = NULL, outcome = NULL)}
 #'
-#' \special{print(x, digits = max(3L, getOption("digits") - 3L), ...)}
+#' \special{\method{print}{curve_est}(x, digits = max(3L, getOption("digits") - 3L), \dots)}
 #'
 #' @param \{treat\} the values of the treatment at which to evaluate the effect curve. These must be within the range of the grid points. See Details.
 #' @param subset an optional logical expression indicating the subset of the subgroups for which to compute estimates. Can only be used when `by` was supplied to the original call to [adrf()], and only to refer to variables defining subgroups.

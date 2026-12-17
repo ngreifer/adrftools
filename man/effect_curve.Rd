@@ -7,11 +7,9 @@
 \alias{curve_est-class}
 \title{Effect curve objects}
 \usage{
-\special{f <- adrf(x, ...)}
-
 \special{f(\{treat\}, subset = NULL, outcome = NULL)}
 
-\special{print(x, digits = max(3L, getOption("digits") - 3L), ...)}
+\special{\method{print}{curve_est}(x, digits = max(3L, getOption("digits") - 3L), \dots)}
 }
 \arguments{
 \item{\{treat\}}{the values of the treatment at which to evaluate the effect curve. These must be within the range of the grid points. See Details.}
@@ -30,7 +28,7 @@
 A call to an \code{effect_curve} object returns a \code{curve_est} object, which is a \code{data.frame} containing a column for the treatment and a column for the effect curve estimates. \code{curve_est} objects have \code{print()}, \code{\link[=summary.curve_est]{summary()}}, \code{\link[=coef.curve_est]{coef()}}, and \code{\link[=vcov.curve_est]{vcov()}} methods.
 }
 \description{
-An \code{effect_curve} object is a function that takes in values of the treatment and produces estimates of the effect curve at those values. \code{effect_curve} objects are produced by \code{\link[=adrf]{adrf()}} and \code{\link[=shift_curve]{shift_curve()}} and by functions that modify effect curves, such as \code{\link[=amef]{amef()}}, \code{\link[=curve_contrast]{curve_contrast()}}, \code{\link[=reference_curve]{reference_curve()}}, and \code{\link[=curve_projection]{curve_projection()}}. The output of an \code{effect_curve} object is a \code{curve_est} object containing the effect curve estimates. This page describes \code{effect_curve} and \code{curve_est} objects.
+An \code{effect_curve} object is a function that takes in values of the treatment and produces estimates of the effect curve at those values. \code{effect_curve} objects are produced by \code{\link[=adrf]{adrf()}} and \code{\link[=shift_curve]{shift_curve()}} and by functions that modify effect curves, such as \code{\link[=amef]{amef()}}, \code{\link[=curve_contrast]{curve_contrast()}}, \code{\link[=reference_curve]{reference_curve()}}, and \code{\link[=curve_projection]{curve_projection()}}. The output of an \code{effect_curve} object is a \code{curve_est} object containing the effect curve estimates. This page describes \code{effect_curve} and \code{curve_est} objects. In the usage below, \code{f} stands for an \code{effect_curve} object (e.g., the output of a call to \code{\link[=adrf]{adrf()}}).
 }
 \details{
 An \code{effect_curve} object contains a set of grid points on which the effect curve is initially evaluated. The effect curve estimates produced by a call to the \code{effect_curve} object are interpolated using 3rd-degree local polynomial regression with a Gaussian kernel and bandwidth equal to half the distance between grid points, unless they coincide with the grid points. When the grid points are not equally spaced (e.g., in the output of \code{\link[=as_adrf]{as_adrf()}}), the bandwidth is half the local distance between grid points, which changes smoothly along the grid; this means the produced estimates are linear combinations of the grid point estimates.
