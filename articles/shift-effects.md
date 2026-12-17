@@ -870,14 +870,14 @@ intervals are computed by default.
 
 sc_bll_boot <- shift_curve(fit, treat = "logBLL",
                            vcov = "fwb",
-                           fwb.args = list(R = 500, verbose = FALSE))
+                           fwb.args = list(R = 200, verbose = FALSE))
 
 ade(sc_bll_boot) |>
   summary()
 ## Average Derivative Effect Estimates
 ## ──────────────────────────────────
 ##  Estimate  P-value  CI Low CI High
-##   -0.5809 < 0.0001 -0.8093 -0.3258
+##   -0.5809 < 0.0001 -0.8173 -0.3297
 ## ──────────────────────────────────
 ## Inference: bootstrap, pointwise
 ## Confidence level: 95%

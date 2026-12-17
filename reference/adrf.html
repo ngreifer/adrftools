@@ -271,109 +271,110 @@
 <span class="r-in"><span><span class="co"># ADRF of logBLL on Math, bootstrap</span></span></span>
 <span class="r-in"><span><span class="co"># inference</span></span></span>
 <span class="r-in"><span><span class="va">adrf_b</span> <span class="op">&lt;-</span> <span class="fu">adrf</span><span class="op">(</span><span class="va">fit</span>, treat <span class="op">=</span> <span class="st">"logBLL"</span>,</span></span>
-<span class="r-in"><span>               vcov <span class="op">=</span> <span class="st">"fwb"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>               vcov <span class="op">=</span> <span class="st">"fwb"</span>,</span></span>
+<span class="r-in"><span>               fwb.args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>R <span class="op">=</span> <span class="fl">200</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 
   |                                                  | 0 % ~calculating  
-  |+                                                 | 1 % ~34s          
-  |+                                                 | 2 % ~25s          
-  |++                                                | 3 % ~22s          
-  |++                                                | 4 % ~24s          
-  |+++                                               | 5 % ~22s          
-  |+++                                               | 6 % ~21s          
-  |++++                                              | 7 % ~20s          
-  |++++                                              | 8 % ~19s          
-  |+++++                                             | 9 % ~18s          
-  |+++++                                             | 10% ~18s          
-  |++++++                                            | 11% ~17s          
-  |++++++                                            | 12% ~17s          
-  |+++++++                                           | 13% ~16s          
-  |+++++++                                           | 14% ~16s          
-  |++++++++                                          | 15% ~16s          
-  |++++++++                                          | 16% ~15s          
-  |+++++++++                                         | 17% ~15s          
-  |+++++++++                                         | 18% ~15s          
-  |++++++++++                                        | 19% ~15s          
-  |++++++++++                                        | 20% ~14s          
-  |+++++++++++                                       | 21% ~14s          
-  |+++++++++++                                       | 22% ~14s          
-  |++++++++++++                                      | 23% ~14s          
-  |++++++++++++                                      | 24% ~13s          
-  |+++++++++++++                                     | 25% ~13s          
-  |+++++++++++++                                     | 26% ~13s          
-  |++++++++++++++                                    | 27% ~13s          
-  |++++++++++++++                                    | 28% ~13s          
-  |+++++++++++++++                                   | 29% ~12s          
-  |+++++++++++++++                                   | 30% ~12s          
-  |++++++++++++++++                                  | 31% ~12s          
-  |++++++++++++++++                                  | 32% ~12s          
-  |+++++++++++++++++                                 | 33% ~12s          
-  |+++++++++++++++++                                 | 34% ~12s          
-  |++++++++++++++++++                                | 35% ~11s          
-  |++++++++++++++++++                                | 36% ~11s          
-  |+++++++++++++++++++                               | 37% ~11s          
-  |+++++++++++++++++++                               | 38% ~11s          
-  |++++++++++++++++++++                              | 39% ~11s          
-  |++++++++++++++++++++                              | 40% ~11s          
-  |+++++++++++++++++++++                             | 41% ~11s          
-  |+++++++++++++++++++++                             | 42% ~10s          
-  |++++++++++++++++++++++                            | 43% ~10s          
-  |++++++++++++++++++++++                            | 44% ~10s          
-  |+++++++++++++++++++++++                           | 45% ~10s          
-  |+++++++++++++++++++++++                           | 46% ~10s          
-  |++++++++++++++++++++++++                          | 47% ~10s          
-  |++++++++++++++++++++++++                          | 48% ~09s          
-  |+++++++++++++++++++++++++                         | 49% ~09s          
-  |+++++++++++++++++++++++++                         | 50% ~09s          
-  |++++++++++++++++++++++++++                        | 51% ~09s          
-  |++++++++++++++++++++++++++                        | 52% ~09s          
-  |+++++++++++++++++++++++++++                       | 53% ~08s          
-  |+++++++++++++++++++++++++++                       | 54% ~08s          
-  |++++++++++++++++++++++++++++                      | 55% ~08s          
-  |++++++++++++++++++++++++++++                      | 56% ~08s          
-  |+++++++++++++++++++++++++++++                     | 57% ~08s          
-  |+++++++++++++++++++++++++++++                     | 58% ~07s          
-  |++++++++++++++++++++++++++++++                    | 59% ~07s          
-  |++++++++++++++++++++++++++++++                    | 60% ~07s          
-  |+++++++++++++++++++++++++++++++                   | 61% ~07s          
-  |+++++++++++++++++++++++++++++++                   | 62% ~07s          
-  |++++++++++++++++++++++++++++++++                  | 63% ~06s          
-  |++++++++++++++++++++++++++++++++                  | 64% ~06s          
-  |+++++++++++++++++++++++++++++++++                 | 65% ~06s          
-  |+++++++++++++++++++++++++++++++++                 | 66% ~06s          
-  |++++++++++++++++++++++++++++++++++                | 67% ~06s          
-  |++++++++++++++++++++++++++++++++++                | 68% ~06s          
-  |+++++++++++++++++++++++++++++++++++               | 69% ~05s          
-  |+++++++++++++++++++++++++++++++++++               | 70% ~05s          
-  |++++++++++++++++++++++++++++++++++++              | 71% ~05s          
-  |++++++++++++++++++++++++++++++++++++              | 72% ~05s          
-  |+++++++++++++++++++++++++++++++++++++             | 73% ~05s          
-  |+++++++++++++++++++++++++++++++++++++             | 74% ~04s          
-  |++++++++++++++++++++++++++++++++++++++            | 75% ~04s          
-  |++++++++++++++++++++++++++++++++++++++            | 76% ~04s          
-  |+++++++++++++++++++++++++++++++++++++++           | 77% ~04s          
-  |+++++++++++++++++++++++++++++++++++++++           | 78% ~04s          
-  |++++++++++++++++++++++++++++++++++++++++          | 79% ~04s          
-  |++++++++++++++++++++++++++++++++++++++++          | 80% ~03s          
-  |+++++++++++++++++++++++++++++++++++++++++         | 81% ~03s          
-  |+++++++++++++++++++++++++++++++++++++++++         | 82% ~03s          
-  |++++++++++++++++++++++++++++++++++++++++++        | 83% ~03s          
-  |++++++++++++++++++++++++++++++++++++++++++        | 84% ~03s          
-  |+++++++++++++++++++++++++++++++++++++++++++       | 85% ~03s          
-  |+++++++++++++++++++++++++++++++++++++++++++       | 86% ~02s          
-  |++++++++++++++++++++++++++++++++++++++++++++      | 87% ~02s          
-  |++++++++++++++++++++++++++++++++++++++++++++      | 88% ~02s          
-  |+++++++++++++++++++++++++++++++++++++++++++++     | 89% ~02s          
-  |+++++++++++++++++++++++++++++++++++++++++++++     | 90% ~02s          
-  |++++++++++++++++++++++++++++++++++++++++++++++    | 91% ~02s          
-  |++++++++++++++++++++++++++++++++++++++++++++++    | 92% ~01s          
-  |+++++++++++++++++++++++++++++++++++++++++++++++   | 93% ~01s          
-  |+++++++++++++++++++++++++++++++++++++++++++++++   | 94% ~01s          
-  |++++++++++++++++++++++++++++++++++++++++++++++++  | 95% ~01s          
-  |++++++++++++++++++++++++++++++++++++++++++++++++  | 96% ~01s          
-  |+++++++++++++++++++++++++++++++++++++++++++++++++ | 97% ~01s          
+  |+                                                 | 1 % ~04s          
+  |+                                                 | 2 % ~04s          
+  |++                                                | 3 % ~08s          
+  |++                                                | 4 % ~07s          
+  |+++                                               | 5 % ~06s          
+  |+++                                               | 6 % ~06s          
+  |++++                                              | 7 % ~05s          
+  |++++                                              | 8 % ~05s          
+  |+++++                                             | 9 % ~05s          
+  |+++++                                             | 10% ~04s          
+  |++++++                                            | 11% ~04s          
+  |++++++                                            | 12% ~04s          
+  |+++++++                                           | 13% ~04s          
+  |+++++++                                           | 14% ~04s          
+  |++++++++                                          | 15% ~04s          
+  |++++++++                                          | 16% ~04s          
+  |+++++++++                                         | 17% ~04s          
+  |+++++++++                                         | 18% ~03s          
+  |++++++++++                                        | 19% ~03s          
+  |++++++++++                                        | 20% ~04s          
+  |+++++++++++                                       | 21% ~04s          
+  |+++++++++++                                       | 22% ~04s          
+  |++++++++++++                                      | 23% ~04s          
+  |++++++++++++                                      | 24% ~04s          
+  |+++++++++++++                                     | 25% ~03s          
+  |+++++++++++++                                     | 26% ~03s          
+  |++++++++++++++                                    | 27% ~03s          
+  |++++++++++++++                                    | 28% ~03s          
+  |+++++++++++++++                                   | 29% ~03s          
+  |+++++++++++++++                                   | 30% ~03s          
+  |++++++++++++++++                                  | 31% ~03s          
+  |++++++++++++++++                                  | 32% ~03s          
+  |+++++++++++++++++                                 | 33% ~03s          
+  |+++++++++++++++++                                 | 34% ~03s          
+  |++++++++++++++++++                                | 35% ~03s          
+  |++++++++++++++++++                                | 36% ~03s          
+  |+++++++++++++++++++                               | 37% ~03s          
+  |+++++++++++++++++++                               | 38% ~03s          
+  |++++++++++++++++++++                              | 39% ~03s          
+  |++++++++++++++++++++                              | 40% ~02s          
+  |+++++++++++++++++++++                             | 41% ~02s          
+  |+++++++++++++++++++++                             | 42% ~02s          
+  |++++++++++++++++++++++                            | 43% ~02s          
+  |++++++++++++++++++++++                            | 44% ~02s          
+  |+++++++++++++++++++++++                           | 45% ~02s          
+  |+++++++++++++++++++++++                           | 46% ~02s          
+  |++++++++++++++++++++++++                          | 47% ~02s          
+  |++++++++++++++++++++++++                          | 48% ~02s          
+  |+++++++++++++++++++++++++                         | 49% ~02s          
+  |+++++++++++++++++++++++++                         | 50% ~02s          
+  |++++++++++++++++++++++++++                        | 51% ~02s          
+  |++++++++++++++++++++++++++                        | 52% ~02s          
+  |+++++++++++++++++++++++++++                       | 53% ~02s          
+  |+++++++++++++++++++++++++++                       | 54% ~02s          
+  |++++++++++++++++++++++++++++                      | 55% ~02s          
+  |++++++++++++++++++++++++++++                      | 56% ~02s          
+  |+++++++++++++++++++++++++++++                     | 57% ~02s          
+  |+++++++++++++++++++++++++++++                     | 58% ~02s          
+  |++++++++++++++++++++++++++++++                    | 59% ~02s          
+  |++++++++++++++++++++++++++++++                    | 60% ~02s          
+  |+++++++++++++++++++++++++++++++                   | 61% ~01s          
+  |+++++++++++++++++++++++++++++++                   | 62% ~01s          
+  |++++++++++++++++++++++++++++++++                  | 63% ~01s          
+  |++++++++++++++++++++++++++++++++                  | 64% ~01s          
+  |+++++++++++++++++++++++++++++++++                 | 65% ~01s          
+  |+++++++++++++++++++++++++++++++++                 | 66% ~01s          
+  |++++++++++++++++++++++++++++++++++                | 67% ~01s          
+  |++++++++++++++++++++++++++++++++++                | 68% ~01s          
+  |+++++++++++++++++++++++++++++++++++               | 69% ~01s          
+  |+++++++++++++++++++++++++++++++++++               | 70% ~01s          
+  |++++++++++++++++++++++++++++++++++++              | 71% ~01s          
+  |++++++++++++++++++++++++++++++++++++              | 72% ~01s          
+  |+++++++++++++++++++++++++++++++++++++             | 73% ~01s          
+  |+++++++++++++++++++++++++++++++++++++             | 74% ~01s          
+  |++++++++++++++++++++++++++++++++++++++            | 75% ~01s          
+  |++++++++++++++++++++++++++++++++++++++            | 76% ~01s          
+  |+++++++++++++++++++++++++++++++++++++++           | 77% ~01s          
+  |+++++++++++++++++++++++++++++++++++++++           | 78% ~01s          
+  |++++++++++++++++++++++++++++++++++++++++          | 79% ~01s          
+  |++++++++++++++++++++++++++++++++++++++++          | 80% ~01s          
+  |+++++++++++++++++++++++++++++++++++++++++         | 81% ~01s          
+  |+++++++++++++++++++++++++++++++++++++++++         | 82% ~01s          
+  |++++++++++++++++++++++++++++++++++++++++++        | 83% ~01s          
+  |++++++++++++++++++++++++++++++++++++++++++        | 84% ~01s          
+  |+++++++++++++++++++++++++++++++++++++++++++       | 85% ~01s          
+  |+++++++++++++++++++++++++++++++++++++++++++       | 86% ~01s          
+  |++++++++++++++++++++++++++++++++++++++++++++      | 87% ~00s          
+  |++++++++++++++++++++++++++++++++++++++++++++      | 88% ~00s          
+  |+++++++++++++++++++++++++++++++++++++++++++++     | 89% ~00s          
+  |+++++++++++++++++++++++++++++++++++++++++++++     | 90% ~00s          
+  |++++++++++++++++++++++++++++++++++++++++++++++    | 91% ~00s          
+  |++++++++++++++++++++++++++++++++++++++++++++++    | 92% ~00s          
+  |+++++++++++++++++++++++++++++++++++++++++++++++   | 93% ~00s          
+  |+++++++++++++++++++++++++++++++++++++++++++++++   | 94% ~00s          
+  |++++++++++++++++++++++++++++++++++++++++++++++++  | 95% ~00s          
+  |++++++++++++++++++++++++++++++++++++++++++++++++  | 96% ~00s          
+  |+++++++++++++++++++++++++++++++++++++++++++++++++ | 97% ~00s          
   |+++++++++++++++++++++++++++++++++++++++++++++++++ | 98% ~00s          
   |++++++++++++++++++++++++++++++++++++++++++++++++++| 99% ~00s          
-  |++++++++++++++++++++++++++++++++++++++++++++++++++| 100% elapsed=17s  </span>
+  |++++++++++++++++++++++++++++++++++++++++++++++++++| 100% elapsed=04s  </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">adrf_b</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> An <span style="color: #0000BB;">&lt;effect_curve&gt;</span> object</span>
@@ -384,10 +385,61 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span>    + range: -0.3567 to 2.4248</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    + grid points: 51</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  - sample size: 2,521</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  - inference: bootstrap (fractional weighted, 999 replicates)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  - inference: bootstrap (fractional weighted, 200 replicates)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">adrf_b</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Extreme order statistics used as endpoints.</span>
 <span class="r-plt img"><img src="adrf-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># ADRF in subset</span></span></span>
 <span class="r-in"><span><span class="va">adrf_m</span> <span class="op">&lt;-</span> <span class="fu">adrf</span><span class="op">(</span><span class="va">fit</span>, treat <span class="op">=</span> <span class="st">"logBLL"</span>,</span></span>

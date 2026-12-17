@@ -1884,7 +1884,7 @@ therefore the ADRF, is smooth in the treatment rather than a step
 function as it would be with standard BART<a class="footnote-ref" tabindex="0" data-bs-toggle="popover" data-bs-content="&lt;p&gt;Predictions from a model with soft rules take longer to
 compute, and &lt;code&gt;&lt;a href=&quot;../reference/adrf.html&quot;&gt;adrf()&lt;/a&gt;&lt;/code&gt; computes a prediction for every unit
 and posterior draw at each point on the grid of treatment values, so we
-set &lt;code&gt;n = 21&lt;/code&gt; to request a coarser grid than the default of 51
+set &lt;code&gt;n = 11&lt;/code&gt; to request a coarser grid than the default of 51
 points.&lt;/p&gt;"><sup>4</sup></a>.</p>
 <div class="sourceCode" id="cb69"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/ngreifer/bartisan" class="external-link">bartisan</a></span><span class="op">)</span></span>
@@ -1895,7 +1895,7 @@ points.&lt;/p&gt;"><sup>4</sup></a>.</p>
 <span>                 data <span class="op">=</span> <span class="va">nhanes3lead</span>,</span>
 <span>                 family <span class="op">=</span> <span class="st">"dpm"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">adrf_bll_bayes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/adrf.html">adrf</a></span><span class="op">(</span><span class="va">bfit</span>, treat <span class="op">=</span> <span class="st">"logBLL"</span>, n <span class="op">=</span> <span class="fl">21</span><span class="op">)</span></span>
+<span><span class="va">adrf_bll_bayes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/adrf.html">adrf</a></span><span class="op">(</span><span class="va">bfit</span>, treat <span class="op">=</span> <span class="st">"logBLL"</span>, n <span class="op">=</span> <span class="fl">11</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">adrf_bll_bayes</span></span>
 <span><span class="co">## An <span style="color: #0000BB;">&lt;effect_curve&gt;</span> object</span></span>
@@ -1904,7 +1904,7 @@ points.&lt;/p&gt;"><sup>4</sup></a>.</p>
 <span><span class="co">##  - response: Math</span></span>
 <span><span class="co">##  - treatment: logBLL</span></span>
 <span><span class="co">##    + range: -0.3567 to 2.4248</span></span>
-<span><span class="co">##    + grid points: 21</span></span>
+<span><span class="co">##    + grid points: 11</span></span>
 <span><span class="co">##  - sample size: 2,521</span></span>
 <span><span class="co">##  - inference: posterior (800 draws)</span></span></code></pre></div>
 <p>All credible intervals and bands use the confidence interval
@@ -1928,9 +1928,9 @@ up to Monte Carlo error from the finite number of posterior draws.</p>
 <span><span class="co">##         ADRF Estimates</span></span>
 <span><span class="co">## ───────────────────────────────</span></span>
 <span><span class="co">##  logBLL Estimate CI Low CI High</span></span>
-<span><span class="co">##       0    8.379  8.092   8.717</span></span>
-<span><span class="co">##       1    8.000  7.708   8.281</span></span>
-<span><span class="co">##       2    7.167  6.734   7.533</span></span>
+<span><span class="co">##       0    8.377  8.086   8.699</span></span>
+<span><span class="co">##       1    8.004  7.714   8.276</span></span>
+<span><span class="co">##       2    7.166  6.725   7.537</span></span>
 <span><span class="co">## ───────────────────────────────</span></span>
 <span><span class="co">## <span style="font-style: italic;">Inference: posterior, simultaneous</span></span></span>
 <span><span class="co">## <span style="font-style: italic;">Confidence level: 95%</span></span></span></code></pre></div>

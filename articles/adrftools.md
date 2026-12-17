@@ -2065,7 +2065,7 @@ bfit <- bartisan(Math ~ logBLL + Male + Age + Race +
                  data = nhanes3lead,
                  family = "dpm")
 
-adrf_bll_bayes <- adrf(bfit, treat = "logBLL", n = 21)
+adrf_bll_bayes <- adrf(bfit, treat = "logBLL", n = 11)
 
 adrf_bll_bayes
 ## An <effect_curve> object
@@ -2074,7 +2074,7 @@ adrf_bll_bayes
 ##  - response: Math
 ##  - treatment: logBLL
 ##    + range: -0.3567 to 2.4248
-##    + grid points: 21
+##    + grid points: 11
 ##  - sample size: 2,521
 ##  - inference: posterior (800 draws)
 ```
@@ -2108,9 +2108,9 @@ adrf_bll_bayes(logBLL = c(0, 1, 2)) |>
 ##         ADRF Estimates
 ## ───────────────────────────────
 ##  logBLL Estimate CI Low CI High
-##       0    8.379  8.092   8.717
-##       1    8.000  7.708   8.281
-##       2    7.167  6.734   7.533
+##       0    8.377  8.086   8.699
+##       1    8.004  7.714   8.276
+##       2    7.166  6.725   7.537
 ## ───────────────────────────────
 ## Inference: posterior, simultaneous
 ## Confidence level: 95%
@@ -2184,5 +2184,5 @@ After Multiple Imputation.” *The American Statistician* 64 (2): 159–63.
     and
     [`adrf()`](https://ngreifer.github.io/adrftools/reference/adrf.md)
     computes a prediction for every unit and posterior draw at each
-    point on the grid of treatment values, so we set `n = 21` to request
+    point on the grid of treatment values, so we set `n = 11` to request
     a coarser grid than the default of 51 points.
