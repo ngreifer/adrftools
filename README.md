@@ -124,11 +124,11 @@ adrf_bll(logBLL = c(0, .5, 1, 1.5, 2)) |>
     #>     0.0    8.394     0.1740  7.950   8.838
     #>     0.5    8.305     0.1264  7.983   8.628
     #>     1.0    8.066     0.1141  7.775   8.357
-    #>     1.5    7.484     0.1462  7.111   7.857
+    #>     1.5    7.484     0.1462  7.111   7.856
     #>     2.0    7.078     0.2232  6.508   7.647
     #> ──────────────────────────────────────────
     #> Inference: unconditional, simultaneous
-    #> Confidence level: 95% (t* = 2.551, df = 2455)
+    #> Confidence level: 95% (t* = 2.55, df = 2455)
 
 To test an omnibus hypothesis about the ADRF, such as whether it is flat
 or linear, we can use `summary()` on the `<effect_curve>` object itself:

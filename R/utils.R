@@ -297,7 +297,7 @@ is_null <- function(x) {
   if (is.object(x)) identical(length(x), 0L) else length(x) == 0L
 }
 is_number <- function(x) {
-  length(x) == 1L && is.numeric(x) && !anyNA(x)
+  is.numeric(x) && length(x) == 1L && !anyNA(x)
 }
 is_count <- function(x) {
   is_number(x) && x >= 0 && check_if_zero(x - trunc(x))
