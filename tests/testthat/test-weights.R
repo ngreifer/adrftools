@@ -5,6 +5,8 @@
 # the weights summed to more than the number of units and others only when
 # they summed to less.
 
+skip_on_cran()
+
 d_w <- transform(nhanes3lead,
                  w = MEC_wt / mean(MEC_wt),
                  M3 = cut(Math, 3, labels = c("lo", "mid", "hi")),

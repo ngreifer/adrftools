@@ -6,6 +6,8 @@
 # result as when the shortcut is turned off. The Bayesian shortcut is tested in
 # test-integration-bayes.R.
 
+skip_on_cran()
+
 d_fast <- transform(nhanes3lead,
                     y01 = (Math + .5) / 31,
                     B3 = cut(Block, 3, labels = c("lo", "mid", "hi")))

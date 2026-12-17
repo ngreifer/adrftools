@@ -310,6 +310,7 @@ test_that("simultaneous bands work for highly correlated estimates", {
 })
 
 test_that("svyglm models with data-dependent bases match the equivalent glm", {
+  skip_on_cran()
   skip_if_not_installed("survey")
 
   des <- survey::svydesign(~1, weights = ~MEC_wt, data = nhanes3lead)
@@ -326,6 +327,7 @@ test_that("svyglm models with data-dependent bases match the equivalent glm", {
 })
 
 test_that("shift curves are supported with bootstrapping", {
+  skip_on_cran()
   skip_if_not_installed("fwb")
 
   fit <- lm(Math ~ poly(logBLL, 2) * Male + PIR, data = nhanes3lead)
@@ -345,6 +347,7 @@ test_that("shift curves are supported with bootstrapping", {
 })
 
 test_that("shift curves are supported with multiply imputed data", {
+  skip_on_cran()
   skip_if_not_installed("mice")
 
   d <- nhanes3lead[, c("Math", "logBLL", "PIR", "Male")]

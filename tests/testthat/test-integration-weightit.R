@@ -1,3 +1,4 @@
+skip_on_cran()
 skip_if_not_installed("WeightIt", "2.2.0")
 
 test_that("glm_weightit() with estimated weights gives correct point estimates", {

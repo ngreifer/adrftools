@@ -381,7 +381,7 @@ Setting `vcov = "fwb"` or `vcov = "boot"` uses the fractional weighted or tradit
 ```{r, eval = fwb_ok}
 sc_bll_boot <- shift_curve(fit, treat = "logBLL",
                            vcov = "fwb",
-                           fwb.args = list(R = 500, verbose = FALSE))
+                           fwb.args = list(R = 200, verbose = FALSE))
 
 ade(sc_bll_boot) |>
   summary()

@@ -1,4 +1,5 @@
 test_that("omnibus test of a flat ADRF rejects a strong dose-response", {
+  skip_on_cran()
   skip_if_not_installed("CompQuadForm")
 
   fit <- lm(Math ~ poly(logBLL, 2) * Male + PIR, data = nhanes3lead)
@@ -30,6 +31,7 @@ test_that("an exactly linear ADRF is not rejected by a test of linearity", {
 })
 
 test_that("p-value approximation methods agree", {
+  skip_on_cran()
   skip_if_not_installed("CompQuadForm")
 
   set.seed(1)
@@ -72,6 +74,7 @@ test_that("p-value approximation methods agree", {
 })
 
 test_that("the imhof p-value matches a direct computation", {
+  skip_on_cran()
   skip_if_not_installed("CompQuadForm")
 
   fit <- lm(Math ~ poly(logBLL, 2) + Male + PIR, data = nhanes3lead)
@@ -185,6 +188,7 @@ test_that("summary.effect_curve() validates its input", {
 })
 
 test_that("omnibus tests with subset use the matching bootstrap columns", {
+  skip_on_cran()
   skip_if_not_installed("fwb")
 
   fit <- lm(Math ~ poly(logBLL, 3) * Male + PIR, data = nhanes3lead)
@@ -202,6 +206,7 @@ test_that("omnibus tests with subset use the matching bootstrap columns", {
 })
 
 test_that("omnibus p-values do not depend on the scale of the outcome", {
+  skip_on_cran()
   skip_if_not_installed("CompQuadForm")
 
   set.seed(1)
@@ -234,6 +239,7 @@ test_that("omnibus tests of hypotheses that hold exactly give p = 1 at any scale
 })
 
 test_that("omnibus p-values are valid probabilities for strong effects", {
+  skip_on_cran()
   skip_if_not_installed("CompQuadForm")
 
   fit <- lm(Math ~ poly(logBLL, 3) * Male + PIR + Race, data = nhanes3lead)
@@ -252,6 +258,7 @@ test_that("omnibus p-values are valid probabilities for strong effects", {
 })
 
 test_that(".quad_form_tail() is accurate in the tails", {
+  skip_on_cran()
   skip_if_not_installed("CompQuadForm")
 
   # With equal eigenvalues, the distribution is a scaled chi-squared or F

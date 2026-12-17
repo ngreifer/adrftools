@@ -1,6 +1,8 @@
 # Models of categorical outcomes give one prediction per category, and adrf()
 # gives a curve for each category, stored as a column of `.by_grid`
 
+skip_on_cran()
+
 d_cat <- transform(nhanes3lead,
                    M3 = cut(Math, 3, labels = c("lo", "mid", "hi")))
 

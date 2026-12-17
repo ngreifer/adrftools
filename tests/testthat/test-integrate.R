@@ -133,6 +133,7 @@ test_that("modified curves keep the density, and objects without it give an erro
 })
 
 test_that("multiply imputed data pool the densities across imputations", {
+  skip_on_cran()
   skip_if_not_installed("mice")
 
   d <- nhanes3lead[, c("Math", "logBLL", "PIR", "Male")]

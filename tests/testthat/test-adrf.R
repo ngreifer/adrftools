@@ -227,6 +227,7 @@ test_that("unconditional variance falls back to conditional when sandwich method
 })
 
 test_that("lm_robust fits give the unconditional variance of the equivalent lm() fit", {
+  skip_on_cran()
   skip_if_not_installed("estimatr", "2.1.0")
 
   d <- nhanes3lead
@@ -484,6 +485,7 @@ test_that("splines and transformations of the treatment are handled", {
 })
 
 test_that("negative binomial models are supported", {
+  skip_on_cran()
   skip_if_not_installed("MASS")
 
   fit <- MASS::glm.nb(Block ~ logBLL + Male + PIR, data = nhanes3lead)
@@ -495,6 +497,7 @@ test_that("negative binomial models are supported", {
 })
 
 test_that("models without a dedicated estimator use marginaleffects predictions", {
+  skip_on_cran()
   skip_if_not_installed("betareg")
 
   d <- transform(nhanes3lead, y = (Math + .5) / (max(Math) + 1))
@@ -730,12 +733,14 @@ test_that("models are routed to the fast path only when it reproduces their pred
   expect_identical(adrftools:::.get_model_type(lm(Math ~ logBLL, data = d), is_bayes = TRUE,
                                                data_grid = d), "default")
 
+  skip_on_cran()
   skip_if_not_installed("betareg")
   expect_identical(route(betareg::betareg(I((Math + .5) / 31) ~ logBLL + PIR, data = d)),
                    "default")
 })
 
 test_that("fixest models are supported", {
+  skip_on_cran()
   skip_if_not_installed("fixest")
 
   fit <- fixest::feols(Math ~ logBLL + PIR | Race, data = nhanes3lead)
@@ -1050,6 +1055,7 @@ test_that("leverages for the HC2 adjustment match hatvalues() on every row", {
     "{model}",
     {
       if (model == "rlm") {
+        skip_on_cran()
         skip_if_not_installed("MASS")
       }
 
@@ -1189,6 +1195,7 @@ full_grid_adrf <- function(fit, d, values) {
 
 test_that("adrf() matches predictions on the whole grid for formulas that challenge building the model matrix by treatment value", {
   skip_if_not_installed("patrick")
+  skip_on_cran()
   skip_if_not_installed("fwb", "1.0.0")
 
   d <- nhanes3lead
@@ -1302,6 +1309,7 @@ test_that("the CR2 adjustment matches sandwich::vcovCL() for linear models and H
 })
 
 test_that("the CR2 adjustment is skipped with a message for other models", {
+  skip_on_cran()
   skip_if_not_installed("WeightIt")
 
   W <- WeightIt::weightit(logBLL ~ PIR + Male + Age, data = nhanes3lead, method = "glm")
@@ -1349,6 +1357,7 @@ test_that("models without hat values use HC1, and models without CR2 use CR1", {
 
 
 test_that("unconditional variance of a gam() fit without smooths equals that of lm()", {
+  skip_on_cran()
   skip_if_not_installed("mgcv")
 
   f <- Math ~ poly(logBLL, 2) * Male + PIR + Race
@@ -1366,6 +1375,7 @@ test_that("unconditional variance of a gam() fit without smooths equals that of 
 })
 
 test_that("unconditional variance of a gam() fit without smooths equals that of glm() with a non-canonical link", {
+  skip_on_cran()
   skip_if_not_installed("mgcv")
   skip_if_not_installed("patrick")
 
@@ -1397,6 +1407,7 @@ test_that("unconditional variance of a gam() fit without smooths equals that of 
 })
 
 test_that("the influence of the units on the coefficients of a gam() fit matches mgcv's sandwich", {
+  skip_on_cran()
   skip_if_not_installed("mgcv")
   skip_if_not_installed("patrick")
 
@@ -1439,6 +1450,7 @@ test_that("the influence of the units on the coefficients of a gam() fit matches
 })
 
 test_that("gam() fits with extended families fall back to the conditional variance", {
+  skip_on_cran()
   skip_if_not_installed("mgcv")
 
   fit <- mgcv::gam(Block ~ s(logBLL) + Male, data = nhanes3lead,

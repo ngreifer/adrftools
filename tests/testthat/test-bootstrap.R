@@ -1,3 +1,4 @@
+skip_on_cran()
 skip_if_not_installed("fwb", "1.0.0")
 
 boot_fit <- function() {

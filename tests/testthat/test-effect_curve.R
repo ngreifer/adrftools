@@ -239,6 +239,7 @@ test_that("print() reports the small-sample adjustment or covariance matrix used
 })
 
 test_that("print() reports HC1 and CR1 when HC2 and CR2 are not available", {
+  skip_on_cran()
   skip_if_not_installed("mgcv")
   skip_if_not_installed("betareg")
 

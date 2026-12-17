@@ -1,3 +1,4 @@
+skip_on_cran()
 skip_if_not_installed("mice")
 
 # Applies `fitter` and adrf() to each completed dataset and pools the results

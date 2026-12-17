@@ -135,7 +135,8 @@ plot(adrf2)
 # ADRF of logBLL on Math, bootstrap
 # inference
 \donttest{adrf_b <- adrf(fit, treat = "logBLL",
-               vcov = "fwb")
+               vcov = "fwb",
+               fwb.args = list(R = 200))
 
 adrf_b
 

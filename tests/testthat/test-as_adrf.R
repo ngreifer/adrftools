@@ -188,6 +188,7 @@ test_that("as_adrf() checks its inputs", {
 })
 
 test_that("as_adrf() converts an ADRF from clarify::sim_adrf()", {
+  skip_on_cran()
   skip_if_not_installed("clarify")
 
   fit <- lm(Math ~ poly(logBLL, 3) * Male + PIR, data = nhanes3lead)
@@ -222,6 +223,7 @@ test_that("as_adrf() converts an ADRF from clarify::sim_adrf()", {
 })
 
 test_that("as_adrf() converts an AMEF from clarify::sim_adrf() to an AMEF", {
+  skip_on_cran()
   skip_if_not_installed("clarify")
 
   fit <- lm(Math ~ poly(logBLL, 3) + Male + PIR, data = nhanes3lead)
@@ -243,6 +245,7 @@ test_that("as_adrf() converts an AMEF from clarify::sim_adrf() to an AMEF", {
 })
 
 test_that("as_adrf() refuses clarify output it cannot convert", {
+  skip_on_cran()
   skip_if_not_installed("clarify")
 
   fit <- lm(Math ~ logBLL * Male + PIR, data = nhanes3lead)
@@ -270,6 +273,7 @@ test_that("as_adrf() refuses clarify output it cannot convert", {
 # Versions of clarify after 0.2.3 store the subgroups defined by `by`, the
 # name of the outcome, and the family of the model
 skip_if_old_clarify <- function() {
+  skip_on_cran()
   skip_if_not_installed("clarify")
   skip_if(utils::packageVersion("clarify") <= "0.2.3",
           "this version of clarify does not store subgroups or the family")

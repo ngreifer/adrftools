@@ -1,3 +1,4 @@
+skip_on_cran()
 skip_if_not_installed("fastglm", "0.1.3")
 
 fastglm_data <- function() {
