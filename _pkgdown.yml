@@ -1,7 +1,11 @@
 url: https://ngreifer.github.io/adrftools/
 template:
   bootstrap: 5
+  light-switch: true
   math-rendering: mathjax
+  bslib:
+    primary: "#5AA3DA"
+    secondary: "#C4DFF4"
 
 reference:
 - title: Compute the ADRF

@@ -1,13 +1,14 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# *adrftools*: Estimating, Visualizing, and Testing Average Dose-Response Functions
+# *adrftools*: Estimating, Visualizing, and Testing Average Dose-Response Functions <img src="man/figures/logo.png" align="right" width="150"/>
 
 <!-- badges: start -->
 
-<!-- [![CRAN status](https://www.r-pkg.org/badges/version/adrftools)](https://CRAN.R-project.org/package=adrftools) -->
-
-## <!-- badges: end -->
+[![CRAN
+status](https://www.r-pkg.org/badges/version/adrftools?color=5AA3DA)](https://CRAN.R-project.org/package=adrftools)
+[![CRAN_Downloads_Badge](https://cranlogs.r-pkg.org/badges/adrftools?color=5AA3DA)](https://cran.r-project.org/package=adrftools)
+<!-- badges: end -->
 
 ### Overview
 
