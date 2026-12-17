@@ -21,6 +21,7 @@ Imports:
     stats,
     utils
 Suggests:
+    XtX,
     clarify,
     CompQuadForm (>= 1.4.4),
     fwb (>= 1.0.0),

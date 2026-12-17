@@ -411,7 +411,37 @@
   design <- prop[["design"]]
   linkinv <- prop[["linkinv"]]
 
-  .means_at <- function(a) {
+  # With *XtX*, the designs of the units at each treatment value (see
+  # .xtx_designs()), whose columns must be those of the coefficient draws
+  xd <- {
+    if (is_null(prop[["terms"]])) NULL
+    else .xtx_designs(x, prop[["terms"]], model_data = model_data,
+                      treat = treat, n = n, cf_at = function(k) cf[[k]],
+                      single = all(vapply(cf, all_the_same, logical(1L))))
+  }
+
+  if (!is_null(xd) && fncol(xd(1L)) != fncol(prop[["B"]])) {
+    xd <- NULL
+  }
+
+  g_id <- if (!is_null(xd)) GRPid(g)
+
+  .means_at <- function(a, k = NULL) {
+    if (!is_null(xd) && !is_null(k)) {
+      D <- xd(k)
+
+      if (prop[["identity"]]) {
+        # The weighted means of the rows of the design by group, then the
+        # draws, without the linear predictor of every unit for every draw
+        M <- XtX::design_statistic(D, "mean", by = g_id, w = w)
+        return(matrix(M, nrow = length(unique(g_id))) %*% tB)
+      }
+
+      return((D %*% tB) |>
+               linkinv() |>
+               mean_fun(g = g, w = w))
+    }
+
     model_data[[treat]] <- a
     X <- design(model_data)
 
@@ -441,7 +471,7 @@
 
   ok <- rlang::try_fetch(suppressWarnings({
     all(vapply(seq_along(chk), function(i) {
-      .draws_match(.means_at(cf[[chk[i]]]), orig[[i]])
+      .draws_match(unname(.means_at(cf[[chk[i]]], chk[i])), unname(orig[[i]]))
     }, logical(1L)))
   }), error = function(e) NULL)
 
@@ -453,7 +483,7 @@
   out[chk] <- orig
 
   for (k in setdiff(seq_len(n), chk)) {
-    out[[k]] <- .means_at(cf[[k]])
+    out[[k]] <- .means_at(cf[[k]], k)
     dimnames(out[[k]]) <- dimnames(orig[[1L]])
   }
 
@@ -528,7 +558,7 @@
 
   link <- if (identical(type, "link")) "identity" else fam[["link"]]
 
-  list(B = B[, coef_names, drop = FALSE], design = design,
+  list(B = B[, coef_names, drop = FALSE], design = design, terms = tt,
        linkinv = if (identical(type, "link")) identity else fam[["linkinv"]],
        identity = identical(link, "identity"))
 }
@@ -586,7 +616,8 @@
 
   link <- if (identical(type, "link")) "identity" else fam[["link"]]
 
-  list(B = B, design = design, linkinv = stats::make.link(link)$linkinv,
+  list(B = B, design = design, terms = stats::delete.response(tt),
+       linkinv = stats::make.link(link)$linkinv,
        identity = identical(link, "identity"))
 }
 
