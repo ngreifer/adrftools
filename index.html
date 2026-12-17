@@ -5,25 +5,31 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Estimating, Visualizing, and Testing Average Dose-Response Functions • adrftools</title>
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" sizes="any" href="favicon.ico">
+<link rel="manifest" href="site.webmanifest">
 <!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
   window.MathJax = {
     chtml: {
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Estimating, Visualizing, and Testing Average Dose-Response Functions">
 <meta name="description" content="Facilitates estimating, visualizing, and testing average dose-response functions (ADRFs) and shift effects for characterizing the causal effect of a continuous (i.e., non-discrete) treatment or exposure. Includes support for frequentist and Bayesian regression models, analytical and bootstrap inference, and characterization of subgroup effects.">
 <meta property="og:description" content="Facilitates estimating, visualizing, and testing average dose-response functions (ADRFs) and shift effects for characterizing the causal effect of a continuous (i.e., non-discrete) treatment or exposure. Includes support for frequentist and Bayesian regression models, analytical and bootstrap inference, and characterization of subgroup effects.">
+<meta property="og:image" content="https://ngreifer.github.io/adrftools/logo.svg">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="index.html">adrftools</a>
 
@@ -51,6 +57,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/ngreifer/adrftools/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -59,15 +73,13 @@
 </nav><div class="container template-home">
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
-<div class="page-header"><h1 id="adrftools-estimating-visualizing-and-testing-average-dose-response-functions">
-<em>adrftools</em>: Estimating, Visualizing, and Testing Average Dose-Response Functions<a class="anchor" aria-label="anchor" href="#adrftools-estimating-visualizing-and-testing-average-dose-response-functions"></a>
-</h1></div>
+<div class="page-header">
+<img src="logo.svg" class="logo" alt=""><h1 id="adrftools-estimating-visualizing-and-testing-average-dose-response-functions-">
+<em>adrftools</em>: Estimating, Visualizing, and Testing Average Dose-Response Functions <a class="anchor" aria-label="anchor" href="#adrftools-estimating-visualizing-and-testing-average-dose-response-functions-"></a>
+</h1>
+</div>
 <!-- badges: start -->
-<!-- [![CRAN status](https://www.r-pkg.org/badges/version/adrftools)](https://CRAN.R-project.org/package=adrftools) -->
-<div class="section level2">
-<h2 id="section">
-<!-- badges: end --><a class="anchor" aria-label="anchor" href="#section"></a>
-</h2>
+
 <div class="section level3">
 <h3 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h3>
@@ -142,11 +154,11 @@
 <span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="co">#&gt;     0.0    8.394     0.1740  7.950   8.838</span></span>
 <span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="co">#&gt;     0.5    8.305     0.1264  7.983   8.628</span></span>
 <span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="co">#&gt;     1.0    8.066     0.1141  7.775   8.357</span></span>
-<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="co">#&gt;     1.5    7.484     0.1462  7.111   7.857</span></span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="co">#&gt;     1.5    7.484     0.1462  7.111   7.856</span></span>
 <span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a><span class="co">#&gt;     2.0    7.078     0.2232  6.508   7.647</span></span>
 <span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="co">#&gt; ──────────────────────────────────────────</span></span>
 <span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="co">#&gt; Inference: unconditional, simultaneous</span></span>
-<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="co">#&gt; Confidence level: 95% (t* = 2.551, df = 2455)</span></span></code></pre></div>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="co">#&gt; Confidence level: 95% (t* = 2.55, df = 2455)</span></span></code></pre></div>
 <p>To test an omnibus hypothesis about the ADRF, such as whether it is flat or linear, we can use <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> on the <code>&lt;effect_curve&gt;</code> object itself:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Test for flatness</span></span>
@@ -231,7 +243,6 @@
 <p>Please cite <em>adrftools</em> when using it for analysis presented in publications. A citation can be generated using <code>citation("adrftools")</code> in R. For reproducibility purposes, it is also important to include the version number for the version used.</p>
 </div>
 </div>
-</div>
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">
@@ -263,7 +274,13 @@
 </ul>
 </div>
 
-
+<div class="dev-status">
+<h2 data-toc-skip>Dev status</h2>
+<ul class="list-unstyled">
+<li><a href="https://CRAN.R-project.org/package=adrftools" class="external-link"><img src="https://www.r-pkg.org/badges/version/adrftools?color=5AA3DA" alt="CRAN status"></a></li>
+<li><a href="https://cran.r-project.org/package=adrftools" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/adrftools?color=5AA3DA" alt="CRAN_Downloads_Badge"></a></li>
+</ul>
+</div>
 
   </aside>
 </div>
