@@ -2,6 +2,8 @@
 
 ## *adrftools* 0.2.0
 
+CRAN release: 2026-12-17
+
 #### New features
 
 - New functions
